@@ -28,7 +28,7 @@ function normalizeBase(url) {
 const baseUrl = normalizeBase(
   process.env.LIGHTHOUSE_BASE_URL ??
     process.env.VERIFY_SITE_URL ??
-    "https://eswarkrishna.github.io/FinancialPlanner/",
+    "https://eswarakrishna.com/FinancialPlanner/",
 );
 
 function routeUrl(slug) {

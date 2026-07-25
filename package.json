@@ -11,7 +11,7 @@
     "android:open": "npx cap open android",
     "android:assemble": "cd android && ./gradlew assembleDebug",
     "verify:android": "node scripts/verify-android-sync.mjs",
-    "preview": "vite preview",
+    "preview": "npm run build && wrangler dev",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "tsc --noEmit -p tsconfig.json && eslint src",
@@ -25,7 +25,8 @@
     "test:automation": "npm run test && npm run test:e2e:full",
     "audit:a11y": "npx tsx scripts/a11y-audit.ts",
     "audit:lighthouse": "node scripts/lighthouse-audit.mjs",
-    "verify:seo": "npm run build && npx tsx scripts/verify-seo-signoff.ts"
+    "verify:seo": "npm run build && npx tsx scripts/verify-seo-signoff.ts",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.1",
@@ -40,6 +41,7 @@
     "zod": "^3.24.0"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.47.0",
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -59,6 +61,7 @@
     "typescript-eslint": "^8.62.1",
     "vite": "^6.4.3",
     "vitest": "^3.2.7",
-    "vitest-axe": "^0.1.0"
+    "vitest-axe": "^0.1.0",
+    "wrangler": "^4.114.0"
   }
 }

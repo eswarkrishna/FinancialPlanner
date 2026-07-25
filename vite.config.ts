@@ -15,6 +15,8 @@ import {
   LEGACY_TAB_PATH_SLUG,
 } from "./src/lib/seo";
 
+import { cloudflare } from "@cloudflare/vite-plugin";
+
 /** GitHub Pages serves from /{repo}/; AWS/CloudFront uses root `/`. */
 const base = process.env.VITE_BASE ?? "/";
 const gitBuildInfo = getGitBuildInfo();
@@ -106,7 +108,7 @@ function seoPlugin(): Plugin {
 
 export default defineConfig({
   base,
-  plugins: [react(), seoPlugin()],
+  plugins: [react(), seoPlugin(), cloudflare()],
   define: buildInfoDefine(gitBuildInfo),
   resolve: {
     alias: { "@": path.resolve(__dirname, "src") },

@@ -57,6 +57,7 @@ manual smoke checks.
 | 10.100–101 | Current EMI resolver + keep-EMI override shortens payoff (§4.4.3) | `src/lib/loan/resolveKeepEmi.test.ts`, `src/features/loan/LoanSection.test.tsx` |
 | 10.102 | `CURRENT_EMI_TOO_LOW` when contractual EMI ≤ first-month interest (§4.4.3) | `src/lib/loan/resolveKeepEmi.test.ts`, `src/features/loan/LoanSection.test.tsx` |
 | 10.103 | Keep-tenure results identical under baseline vs current `emi_basis` (§4.4.3) | `src/lib/loan/resolveKeepEmi.test.ts` |
+| 10.104–107 | Payoff goal-seek inverse solver + Apply (§4.4.4) | `src/lib/loan/goalSeek.test.ts`, `src/features/loan/LoanSection.test.tsx` |
 
 ## Golden contracts
 

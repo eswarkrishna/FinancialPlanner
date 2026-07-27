@@ -8,13 +8,13 @@
 
 # Loan Payoff Simulator — Product & Engineering Specification
 
-**Version:** 3.7  
+**Version:** 3.8  
 **Audience:** Engineers / Cursor agents implementing the application  
 **Locale:** India (INR, lakhs in UI optional)  
 **US locale spec:** [`SPEC-US.md`](SPEC-US.md) — parallel requirements for US employees (401(k), mortgage, USD)  
 **UK locale spec:** [`SPEC-UK.md`](SPEC-UK.md) — parallel requirements for UK employees (redundancy/JSA/SMI job-loss bridge, ISA-first equity sleeve, GBP; no early pension access)  
 **Status:** Draft for implementation  
-**Gap-fill backlog:** [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-competitors.md) — competitor parity items; this version ships **prepayment fee modeling** + **Reduce EMI vs Reduce Tenure** comparison (§4.4.1 / §4.9), **deterministic floating-rate resets** on the loan tab (§4.3.1), India instrument calculators (**PPF** §4.17, **SIP** §4.18, **SSY** §4.19, **Gratuity** §4.20, **Lumpsum** §4.21), **PDF amortisation export** on the loan tab, **budget chart view toggle + savings-rate bands** (§4.16.5), **loan scenario save/compare slots** (§4.9.1), and **current-EMI basis for keep-EMI schedules** (§4.4.3). Bank parity cases: [`VALIDATION.md`](VALIDATION.md).  
+**Gap-fill backlog:** [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-competitors.md) — competitor parity items; this version ships **prepayment fee modeling** + **Reduce EMI vs Reduce Tenure** comparison (§4.4.1 / §4.9), **deterministic floating-rate resets** on the loan tab (§4.3.1), India instrument calculators (**PPF** §4.17, **SIP** §4.18, **SSY** §4.19, **Gratuity** §4.20, **Lumpsum** §4.21), **PDF amortisation export** on the loan tab, **budget chart view toggle + savings-rate bands** (§4.16.5), **loan scenario save/compare slots** (§4.9.1), **current-EMI basis for keep-EMI schedules** (§4.4.3), and **payoff goal-seek** (§4.4.4). Bank parity cases: [`VALIDATION.md`](VALIDATION.md).  
 **SEO gap-fill:** [`research/2026-07-seo-routes-noscript.md`](research/2026-07-seo-routes-noscript.md) — path routes, per-route HTML shells, noscript, on-page content (§8 extended; §10.52–58).
 
 ---
@@ -187,6 +187,34 @@ After earlier part-prepays, a borrower's **contractual EMI** often differs from 
 
 **Default:** `emi_basis = baseline` so existing goldens and §10.1–§10.4 reference numbers are unchanged.
 
+#### 4.4.4 Payoff goal-seek (inverse solver)
+
+Borrowers often know **when** they want the loan closed and need the tool to answer **how much** extra cash that requires — the inverse of §4.4 / §4.5 forward simulation (idea backlog A-1).
+
+**Inputs** (loan-tab panel; not part of the persisted scenario-slot core shape until the user applies a result):
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `target_payoff_month` | integer ≥ 1 | Desired last month index (1-based), inclusive |
+| `goal_seek_mode` | enum | `monthly_extra` (default) or `one_time_lump` |
+
+**Engine** `solvePayoffGoalSeek(principal, rate, tenure, target, mode, emiOverride?)`:
+
+1. Simulate the **zero-extra** keep-EMI path (baseline EMI from `resolveKeepEmi` / formula, no monthly extra, no lump). If its `payoff_month ≤ target`, return `required_amount_inr = 0` and warning `TARGET_ALREADY_MET`.
+2. Otherwise **bisect** the unknown amount until the simulated `payoff_month ≤ target` at the smallest amount within **₹0.01** (paise) tolerance:
+   - `monthly_extra` → `scheduleFixedEmiWithMonthlyExtra(..., amount)` (no one-time lump).
+   - `one_time_lump` → `schedulePrepayKeepEmi(..., prepayMonth = 1, amount)` (month-1 lump, keep EMI / reduce tenure).
+3. Search upper bound = `principal_inr` (monthly) or `principal_inr` (lump). If even the upper bound leaves `payoff_month > target`, return `reachable = false` and warning `TARGET_UNREACHABLE`.
+4. Invalid `target_payoff_month` (&lt; 1 or non-finite) → `TARGET_INVALID`; do not run the schedule.
+
+**Outputs:** `required_amount_inr`, `achieved_payoff_month`, `reachable`, optional `warning`.
+
+**UI:** loan-tab **Payoff goal-seek** card — target month, mode radios, live result KPIs, and **Apply**:
+- `monthly_extra` → writes `monthly_cash_to_loan_inr` and selects scenario view `BASE_INFLOW` (`BASE_PLUS_MONTHLY_INFLOW`).
+- `one_time_lump` → replaces staged prepays with a single month-1 lump of `required_amount_inr` and selects `STAGED_PREPAY`.
+
+Uses the same keep-EMI / `emi_basis` override as other keep-EMI schedules. Fixed-rate only for v3.8 (floating goal-seek deferred). Educational planning only (§14) — not a lender quote.
+
 ### 4.5 Extra monthly principal
 
 - Optional `extra_principal_inr` each month, or a single recurring amount.  
@@ -268,6 +296,7 @@ For each scenario:
 
 - **Summary KPIs:** payoff month (date), total interest, total outflows, total prepayments, interest vs baseline delta, **gross interest saved**, **prepayment fees**, **net savings after fee** (when a prepay scenario is active / fee modeling enabled)  
 - **Strategy comparison panel (§4.4.2):** side-by-side Reduce EMI vs Reduce Tenure for the current one-time prepay; selecting a strategy updates the amortisation schedule.  
+- **Payoff goal-seek panel (§4.4.4):** target payoff month → required monthly extra or month-1 lump; Apply writes the amount into the matching scenario path.  
 - **Schedule table:** month index, opening balance, interest, principal, extra principal, prepayment, closing balance, cash_balance (if enabled), events  
 - **Charts (optional v1.1):** remaining principal curve, cumulative interest  
 - **Charts (v1.8):** debt tab — total balance over time; retirement tab — nominal corpus by year; strategies tab — net worth at horizon bar chart (reuse shared SVG components).
@@ -1642,6 +1671,13 @@ Run with `npm run test:e2e` (builds the app, serves `dist/` via `vite preview`, 
 101. **Current override:** `resolveKeepEmi(5_000_000, 7.9, 168, "current", 60_000)` = **60,000**; `schedulePrepayKeepEmi` with that override and a ₹25L month-1 prepay pays off in **fewer** months than the same call with baseline EMI.  
 102. **Too-low warning:** `emi_basis = current` and `current_emi_inr` ≤ first-month interest on the reference principal → warning `CURRENT_EMI_TOO_LOW`.  
 103. **Keep-tenure unchanged:** `recompute_emi_keep_tenure` / `schedulePrepayKeepTenure` results are identical whether `emi_basis` is baseline or current.
+
+### Payoff goal-seek (§4.4.4)
+
+104. **Already met:** reference loan (§15) with `target_payoff_month = 168` and mode `monthly_extra` → `required_amount_inr = 0`, warning `TARGET_ALREADY_MET`.  
+105. **Monthly extra reaches target:** reference loan, `target_payoff_month = 120`, mode `monthly_extra` → `reachable = true`, `achieved_payoff_month ≤ 120`, and `scheduleFixedEmiWithMonthlyExtra` with `required_amount_inr` pays off by month 120; reducing the amount by ₹1 yields payoff after month 120 (or the solver amount is within ₹0.01 of the true minimum).  
+106. **Lump mode:** same inputs with mode `one_time_lump` → month-1 `schedulePrepayKeepEmi` with the solved amount pays off by month 120.  
+107. **Invalid / unreachable:** `target_payoff_month = 0` → `TARGET_INVALID`; UI Apply is disabled when `reachable = false` or amount is already met with no write needed.
 
 ### Phase 5 platform (§8, §4.9)
 

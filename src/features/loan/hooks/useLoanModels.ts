@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildCumulativeInterestCurve,
   buildPrincipalCurve,
+  solvePayoffGoalSeek,
+  type GoalSeekMode,
+  type GoalSeekResult,
 } from "../../../lib/loan";
-import { isCurrentEmiTooLow } from "../../../lib/loan/emi";
+import { isCurrentEmiTooLow, resolveKeepEmi, computeEmi } from "../../../lib/loan/emi";
 import {
   downloadBlob,
   downloadTextFile,
@@ -29,6 +32,7 @@ import { SCENARIO_LABELS, type ScenarioView } from "../../../lib/loan/scenarioVi
 import {
   newStagedPrepayEntry,
   parseStagedPrepays,
+  stagedPrepaysFromEvents,
   type StagedPrepayEntry,
 } from "../../../lib/loan/stagedPrepays";
 import {
@@ -115,6 +119,8 @@ export function useLoanModels() {
   const [rateChanges, setRateChanges] = useState<RateChangeEntry[]>(
     () => initialLoanState(locale).rateChanges,
   );
+  const [goalSeekTargetMonth, setGoalSeekTargetMonth] = useState("120");
+  const [goalSeekMode, setGoalSeekMode] = useState<GoalSeekMode>("monthly_extra");
   const [scenarioSlots, setScenarioSlots] = useState<LoanScenarioSlot[]>(() =>
     readLoanScenarioSlots(locale),
   );
@@ -163,6 +169,37 @@ export function useLoanModels() {
     () =>
       models ? buildPrepayStrategyCompare(models, baseInterest, locale) : null,
     [models, baseInterest, locale],
+  );
+
+  const goalSeekResult: GoalSeekResult | null = useMemo(() => {
+    if (!models) return null;
+    const target = Number.parseInt(goalSeekTargetMonth, 10);
+    const keepEmi = resolveKeepEmi(
+      models.v.principal_inr,
+      models.v.annual_interest_rate,
+      models.v.tenure_months,
+      models.v.emi_basis ?? "baseline",
+      models.v.current_emi_inr ?? 0,
+    );
+    const formulaEmi = computeEmi(
+      models.v.principal_inr,
+      models.v.annual_interest_rate,
+      models.v.tenure_months,
+    );
+    return solvePayoffGoalSeek({
+      principalInr: models.v.principal_inr,
+      annualPercent: models.v.annual_interest_rate,
+      tenureMonths: models.v.tenure_months,
+      targetPayoffMonth: target,
+      mode: goalSeekMode,
+      emiOverride: keepEmi !== formulaEmi ? keepEmi : undefined,
+    });
+  }, [models, goalSeekTargetMonth, goalSeekMode]);
+
+  const goalSeekCanApply = Boolean(
+    goalSeekResult?.reachable &&
+      goalSeekResult.warning !== "TARGET_ALREADY_MET" &&
+      goalSeekResult.required_amount_inr > 0,
   );
 
   const withdrawalPlan = useMemo(() => {
@@ -385,6 +422,22 @@ export function useLoanModels() {
     );
   }
 
+  function applyGoalSeek() {
+    if (!goalSeekResult || !goalSeekCanApply) return;
+    const amount = String(goalSeekResult.required_amount_inr);
+    if (goalSeekMode === "monthly_extra") {
+      setField("monthly_cash_to_loan_inr", amount);
+      setScenarioView("BASE_INFLOW");
+      return;
+    }
+    setStagedPrepays(
+      stagedPrepaysFromEvents([
+        { month: 1, amount_inr: goalSeekResult.required_amount_inr },
+      ]),
+    );
+    setScenarioView("STAGED_PREPAY");
+  }
+
   function importScenarioJson(file: File) {
     void readImportTextFile(file)
       .then((text) => {
@@ -514,5 +567,12 @@ export function useLoanModels() {
     saveScenarioSlot,
     loadScenarioSlot,
     deleteScenarioSlot,
+    goalSeekTargetMonth,
+    setGoalSeekTargetMonth,
+    goalSeekMode,
+    setGoalSeekMode,
+    goalSeekResult,
+    goalSeekCanApply,
+    applyGoalSeek,
   };
 }

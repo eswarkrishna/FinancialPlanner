@@ -1200,6 +1200,49 @@ tbody tr:hover {
   color: var(--text);
 }
 
+.radio-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.radio-fieldset legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  color: var(--text);
+}
+
+.goal-seek-kpis {
+  margin-top: 0.75rem;
+}
+
+.goal-seek-kpis > div {
+  padding: 0.65rem 0.85rem;
+  background: var(--card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.goal-seek-kpis dt {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.goal-seek-kpis dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .analytics-consent {
   display: flex;
   flex-wrap: wrap;

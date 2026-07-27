@@ -315,4 +315,26 @@ describe("LoanSection", () => {
     await user.click(screen.getByRole("button", { name: "Delete scenario Plan 1" }));
     expect(screen.queryByText("Plan 1")).not.toBeInTheDocument();
   });
+
+  it("solves payoff goal-seek and applies monthly extra (§4.4.4 / §10.105)", async () => {
+    const user = userEvent.setup();
+    renderWithLocale(<LoanSection />);
+    await user.click(screen.getByRole("button", { name: /Load reference scenario/i }));
+
+    expect(screen.getByRole("heading", { name: "Payoff goal-seek" })).toBeInTheDocument();
+    const target = screen.getByLabelText("Target payoff month");
+    await user.clear(target);
+    await user.type(target, "120");
+
+    const apply = screen.getByRole("button", { name: "Apply to loan" });
+    expect(apply).toBeEnabled();
+    await user.click(apply);
+
+    const monthlyCash = screen.getByRole("textbox", {
+      name: /Monthly cash to loan/i,
+    });
+    expect(monthlyCash).not.toHaveValue("0");
+    expect(monthlyCash).not.toHaveValue("");
+    expect(Number(monthlyCash.getAttribute("value") ?? "0")).toBeGreaterThan(0);
+  });
 });

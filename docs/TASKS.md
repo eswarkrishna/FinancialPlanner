@@ -15,55 +15,55 @@ This file lives **next to** [`SPEC.md`](SPEC.md). It lists **detailed tasks** fo
 
 | Field | Value |
 |-------|-------|
-| **Feature name** | Prepayment fee + Reduce EMI vs Tenure (gap-fill) |
-| **SPEC sections** | §4.4.1, §4.4.2, §4.9, §10.48–51 |
-| **Branch / PR** | `cursor/gap-fill-prepay-fee-fad2` / #45 |
-| **Started** | 2026-07-14 |
+| **Feature name** | Payoff goal-seek (inverse solver) |
+| **SPEC sections** | §4.4.4, §4.9, §10.104–107 |
+| **Branch / PR** | `cursor/payoff-goal-seek-1406` |
+| **Started** | 2026-07-27 |
 
 ---
 
 ## Phase 0 — Intake & research
 
-- [x] **0.1** Write the **user outcome** in one sentence. *Borrowers see realistic net savings after foreclosure fees and can compare Reduce EMI vs Reduce Tenure side by side.*
-- [x] **0.2** List **assumptions**. *Fee is cash outflow; default type `none`; one fee per one-time lump prepay.*
-- [x] **0.3** List **open questions**. *(N/A for this slice; remaining gap-fill deferred)*
-- [x] **0.4** If spike needed. *(N/A — backlog doc is product intake)*
-- [x] **0.5** Link research. *`docs/research/2026-07-gap-fill-competitors.md`*
+- [x] **0.1** User outcome. *Borrowers enter a target payoff month and get the required monthly extra or month-1 lump.*
+- [x] **0.2** Assumptions. *Keep-EMI path only; fixed-rate v3.8; bisection to ₹0.01.*
+- [x] **0.3** Open questions. *(N/A — floating goal-seek deferred)*
+- [x] **0.4** Spike. *(N/A — idea backlog A-1)*
+- [x] **0.5** Research. *`docs/research/2026-07-idea-backlog-expansion.md`*
 
 ---
 
 ## Phase 1 — Requirements (`docs/SPEC.md`)
 
-- [x] **1.1–1.12** SPEC v2.5: §4.1 fee fields, §4.4.1–4.4.2, §4.9 KPIs, §10.48–51, §11 deferred backlog.
+- [x] **1.** SPEC v3.8: §4.4.4, §4.9 panel bullet, §10.104–107.
 
 ---
 
 ## Phase 2 — Implementation (code)
 
-- [x] **2.B** `src/lib/loan/prepaymentFee.ts` + comparison/strategy helpers
-- [x] **2.C** Zod `prepayment_fee_*` on loan schema
-- [x] **2.D** Loan fee inputs, comparison columns, `PrepayStrategyCompare` panel, KPI strip
+- [x] **2.B** `src/lib/loan/goalSeek.ts` bisection solver
+- [x] **2.C** `GoalSeekPanel` + `useLoanModels` Apply wiring
+- [x] **2.D** CSS for radio fieldset / KPIs
 
 ---
 
 ## Phase 3 — Automated verification
 
-- [x] **3.** Vitest: fee unit + comparison + LoanSection UI (§10.48–51); `npm run lint` / `build` clean
+- [x] **3.** Vitest §10.104–107 + LoanSection Apply smoke
 
 ---
 
 ## Phase 4 — Feature sign-off
 
-- [x] **4.** Tests + build + lint green on branch
+- [x] **4.** `npm run test` / `lint` / `build` green on branch
 
 ---
 
 ## Phase 5 — Harness & knowledge
 
-- [x] **5.** `docs/TEST-MAP.md`, `LEARNINGS.md`, `FEATURE-ROADMAP.md` A0, `OVERVIEW.md`
+- [x] **5.** TEST-MAP, FEATURE-ROADMAP, CHANGELOG, LEARNINGS updates
 
 ---
 
 ## Phase 6 — Ship
 
-- [x] **6.** Commits cite SPEC §; `CHANGELOG.md` `[Unreleased]`; PR #45
+- [ ] **6.** Commit / PR cite SPEC §4.4.4

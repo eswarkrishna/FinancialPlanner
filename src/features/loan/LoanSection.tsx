@@ -7,6 +7,7 @@ import { trackLoanPrepaySourceChange, trackLoanScenarioViewChange } from "../../
 import { useLocale } from "../locale/LocaleContext";
 import { TableWrap } from "../../components/TableWrap";
 import { LoanKpiStrip } from "./components/LoanKpiStrip";
+import { GoalSeekPanel } from "./components/GoalSeekPanel";
 import { PrepayStrategyCompare } from "./components/PrepayStrategyCompare";
 import { ScenarioCardPicker } from "./components/ScenarioCardPicker";
 import { ScenarioSlots } from "./components/ScenarioSlots";
@@ -83,6 +84,14 @@ export function LoanSection() {
     saveScenarioSlot,
     loadScenarioSlot,
     deleteScenarioSlot,
+    goalSeekTargetMonth,
+    setGoalSeekTargetMonth,
+    goalSeekMode,
+    setGoalSeekMode,
+    goalSeekResult,
+    goalSeekCanApply,
+    goalSeekSupported,
+    applyGoalSeek,
   } = useLoanModels();
 
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -827,6 +836,21 @@ export function LoanSection() {
             setScenarioView(view);
             trackLoanScenarioViewChange(view, locale);
           }}
+        />
+      )}
+
+      {models && (
+        <GoalSeekPanel
+          locale={locale}
+          currencyLabel={currencyLabel}
+          supported={goalSeekSupported}
+          targetMonth={goalSeekTargetMonth}
+          mode={goalSeekMode}
+          result={goalSeekResult}
+          canApply={goalSeekCanApply}
+          onTargetMonthChange={setGoalSeekTargetMonth}
+          onModeChange={setGoalSeekMode}
+          onApply={applyGoalSeek}
         />
       )}
 

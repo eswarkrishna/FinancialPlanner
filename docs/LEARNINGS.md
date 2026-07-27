@@ -4,6 +4,14 @@ Short, dated notes after features, incidents, or spikes. Newest first.
 
 ---
 
+## 2026-07-27 — Payoff goal-seek inverse solver (§4.4.4)
+
+- **Context:** India wedge idea backlog A-1 — strongest differentiator vs bank EMI calculators (“what should I pay” vs “what happens if”).
+- **What we learned:** Bisection over keep-EMI paths is enough. Lump Apply must use the same engine as `STAGED_PREPAY` (`scheduleTimedPrepaysKeepEmi` + `monthly_cash + salary`); `schedulePrepayKeepEmi` alone understates extras and makes the KPI lie after Apply. `TARGET_ALREADY_MET` must require a closed schedule, not a cap-truncated row count.
+- **Action:** Ship fixed-rate goal-seek; lump accounts for existing recurring extras. Next wedge slices: trust trio (A-4/5/6), bonus sweep (A-3).
+
+---
+
 ## 2026-07-24 — Current EMI basis for keep-EMI (§4.4.3)
 
 - **Context:** A3 loan engine polish — promote deferred “current EMI after prior prepays” so borrowers modelling a second prepay can hold their contractual EMI.

@@ -315,4 +315,48 @@ describe("LoanSection", () => {
     await user.click(screen.getByRole("button", { name: "Delete scenario Plan 1" }));
     expect(screen.queryByText("Plan 1")).not.toBeInTheDocument();
   });
+
+  it("solves payoff goal-seek and applies monthly extra (§4.4.4 / §10.105)", async () => {
+    const user = userEvent.setup();
+    renderWithLocale(<LoanSection />);
+    await user.click(screen.getByRole("button", { name: /Load reference scenario/i }));
+
+    expect(screen.getByRole("heading", { name: "Payoff goal-seek" })).toBeInTheDocument();
+    const target = screen.getByLabelText("Target payoff month");
+    await user.clear(target);
+    await user.type(target, "120");
+
+    const apply = screen.getByRole("button", { name: "Apply to loan" });
+    expect(apply).toBeEnabled();
+    await user.click(apply);
+
+    const monthlyCash = screen.getByRole("textbox", {
+      name: /Monthly cash to loan/i,
+    });
+    expect(monthlyCash).not.toHaveValue("0");
+    expect(monthlyCash).not.toHaveValue("");
+    expect(Number(monthlyCash.getAttribute("value") ?? "0")).toBeGreaterThan(0);
+
+    // Reference salary ₹1L/mo already closes by month 120 under STAGED_PREPAY extras.
+    await user.click(screen.getByLabelText("One-time lump (month 1)"));
+    expect(
+      screen.getByText(/already pays off by this target/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apply to loan" })).toBeDisabled();
+  });
+
+  it("defers goal-seek on UK locale (§10.107)", async () => {
+    const { LOCALE_STORAGE_KEY } = await import("../../lib/locale/types");
+    localStorage.setItem(LOCALE_STORAGE_KEY, "UK");
+    const user = userEvent.setup();
+    renderWithLocale(<LoanSection />);
+    await user.click(screen.getByRole("button", { name: /Load reference scenario/i }));
+
+    expect(screen.getByRole("heading", { name: "Payoff goal-seek" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Goal-seek for UK mortgages.*deferred/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apply to loan" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Target payoff month")).not.toBeInTheDocument();
+  });
 });

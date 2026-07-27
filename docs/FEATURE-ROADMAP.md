@@ -43,6 +43,7 @@ Source: [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-c
 - [x] Budget chart view toggle + savings-rate bands — §4.16.5 shipped
 - [x] Scenario save/compare (named localStorage slots) — §4.9.1 shipped (loan tab; other tabs via C1)
 - [ ] Remaining: tax-aware rate, SEO polish
+- [x] Payoff goal-seek (inverse solver) — §4.4.4 shipped (A-1)
 
 ---
 
@@ -91,7 +92,7 @@ Source: [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-c
 
 Source: [`research/2026-07-idea-backlog-expansion.md`](research/2026-07-idea-backlog-expansion.md) — SPEC change first for each (§ noted in the note's spec delta).
 
-- [ ] Payoff goal-seek (inverse solver: target date → required extra/lump) — A-1
+- [x] Payoff goal-seek (inverse solver: target date → required extra/lump) — A-1 / §4.4.4 shipped
 - [ ] Loan-tab trust trio: RBI fee note (A-4) + interest/principal crossover KPI (A-5) + repo-cycle rate presets (A-6)
 - [ ] Annual bonus sweep — yearly recurring prepay rule (A-3)
 - [ ] Balance transfer / refinance comparator with breakeven month (A-2)

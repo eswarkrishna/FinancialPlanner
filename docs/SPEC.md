@@ -201,10 +201,10 @@ Borrowers often know **when** they want the loan closed and need the tool to ans
 **Engine** `solvePayoffGoalSeek(principal, rate, tenure, target, mode, emiOverride?)`:
 
 1. Simulate the **zero-extra** keep-EMI path (baseline EMI from `resolveKeepEmi` / formula, no monthly extra, no lump). If its `payoff_month ≤ target`, return `required_amount_inr = 0` and warning `TARGET_ALREADY_MET`.
-2. Otherwise **bisect** the unknown amount until the simulated `payoff_month ≤ target` at the smallest amount within **₹0.01** (paise) tolerance:
-   - `monthly_extra` → `scheduleFixedEmiWithMonthlyExtra(..., amount)` (no one-time lump).
-   - `one_time_lump` → `schedulePrepayKeepEmi(..., prepayMonth = 1, amount)` (month-1 lump, keep EMI / reduce tenure).
-3. Search upper bound = `principal_inr` (monthly) or `principal_inr` (lump). If even the upper bound leaves `payoff_month > target`, return `reachable = false` and warning `TARGET_UNREACHABLE`.
+2. Otherwise **bisect** the unknown amount until the simulated schedule **closes** with `payoff_month ≤ target` at the smallest amount within **₹0.01** (paise) tolerance:
+   - `monthly_extra` → `scheduleFixedEmiWithMonthlyExtra(..., amount)` (no one-time lump). Matches Apply → `BASE_INFLOW` (`monthly_cash_to_loan_inr` only; does **not** include `monthly_salary_inr`).
+   - `one_time_lump` → `scheduleTimedPrepaysKeepEmi([{ month: 1, amount }], existing_monthly_extra)` where `existing_monthly_extra = monthly_cash_to_loan_inr + monthly_salary_inr`. Matches Apply → `STAGED_PREPAY` (same recurring extras as the staged-prepay engine).
+3. Search upper bound = `principal_inr`. A schedule **meets** the target only if the final row `closing_inr ≤ ε` **and** `payoff_month ≤ target`. If the upper bound still leaves the loan open or past the target, return `reachable = false` and warning `TARGET_UNREACHABLE`. Cap-truncated schedules that never clear principal must **not** be treated as `TARGET_ALREADY_MET`.
 4. Invalid `target_payoff_month` (&lt; 1 or non-finite) → `TARGET_INVALID`; do not run the schedule.
 
 **Outputs:** `required_amount_inr`, `achieved_payoff_month`, `reachable`, optional `warning`.
@@ -1676,8 +1676,8 @@ Run with `npm run test:e2e` (builds the app, serves `dist/` via `vite preview`, 
 
 104. **Already met:** reference loan (§15) with `target_payoff_month = 168` and mode `monthly_extra` → `required_amount_inr = 0`, warning `TARGET_ALREADY_MET`.  
 105. **Monthly extra reaches target:** reference loan, `target_payoff_month = 120`, mode `monthly_extra` → `reachable = true`, `achieved_payoff_month ≤ 120`, and `scheduleFixedEmiWithMonthlyExtra` with `required_amount_inr` pays off by month 120; reducing the amount by ₹1 yields payoff after month 120 (or the solver amount is within ₹0.01 of the true minimum).  
-106. **Lump mode:** same inputs with mode `one_time_lump` → month-1 `schedulePrepayKeepEmi` with the solved amount pays off by month 120.  
-107. **Invalid / unreachable:** `target_payoff_month = 0` → `TARGET_INVALID`; UI Apply is disabled when `reachable = false` or amount is already met with no write needed.
+106. **Lump mode:** same principal/rate/tenure with mode `one_time_lump`, `existing_monthly_extra = 0`, target 120 → `scheduleTimedPrepaysKeepEmi` with the solved month-1 amount pays off by month 120. When `existing_monthly_extra` is large enough that zero lump already closes by the target, return `TARGET_ALREADY_MET`.  
+107. **Invalid / unreachable / open schedule:** `target_payoff_month = 0` → `TARGET_INVALID`; a keep-EMI path that never clears principal (EMI below interest) must not report `TARGET_ALREADY_MET` from a truncated `payoff_month`; UI Apply is disabled when `reachable = false` or amount is already met with no write needed.
 
 ### Phase 5 platform (§8, §4.9)
 

@@ -1,7 +1,10 @@
 import { roundInr } from "../money";
+import { BALANCE_EPSILON_INR } from "../shared/constants";
 import {
   scheduleFixedEmiWithMonthlyExtra,
-  schedulePrepayKeepEmi,
+  scheduleTimedPrepaysKeepEmi,
+  type ScheduleTotals,
+  type ScheduleRow,
 } from "./amortisation";
 
 export type GoalSeekMode = "monthly_extra" | "one_time_lump";
@@ -19,6 +22,12 @@ export interface GoalSeekInput {
   mode: GoalSeekMode;
   /** Keep-EMI override from §4.4.3 when set. */
   emiOverride?: number;
+  /**
+   * Recurring extra already applied on the Apply target path.
+   * For `one_time_lump` this is `monthly_cash_to_loan + monthly_salary`
+   * (same as STAGED_PREPAY). Ignored for `monthly_extra`.
+   */
+  existingMonthlyExtraInr?: number;
 }
 
 export interface GoalSeekResult {
@@ -31,10 +40,9 @@ export interface GoalSeekResult {
 const AMOUNT_TOLERANCE_INR = 0.01;
 const MAX_BISECTION_ITERS = 64;
 
-function payoffForAmount(
-  input: GoalSeekInput,
-  amount: number,
-): number {
+type SimResult = { rows: ScheduleRow[]; totals: ScheduleTotals };
+
+function simulate(input: GoalSeekInput, amount: number): SimResult {
   if (input.mode === "monthly_extra") {
     return scheduleFixedEmiWithMonthlyExtra(
       input.principalInr,
@@ -43,16 +51,26 @@ function payoffForAmount(
       amount,
       undefined,
       input.emiOverride,
-    ).totals.payoff_month;
+    );
   }
-  return schedulePrepayKeepEmi(
+  const existing = Math.max(0, input.existingMonthlyExtraInr ?? 0);
+  return scheduleTimedPrepaysKeepEmi(
     input.principalInr,
     input.annualPercent,
     input.tenureMonths,
-    1,
-    amount,
+    [{ month: 1, amount_inr: amount }],
+    existing,
     input.emiOverride,
-  ).totals.payoff_month;
+  );
+}
+
+function scheduleClosed(sim: SimResult): boolean {
+  if (sim.rows.length === 0) return false;
+  return sim.rows[sim.rows.length - 1]!.closing_inr <= BALANCE_EPSILON_INR;
+}
+
+function meetsTarget(sim: SimResult, target: number): boolean {
+  return scheduleClosed(sim) && sim.totals.payoff_month <= target;
 }
 
 /**
@@ -70,22 +88,22 @@ export function solvePayoffGoalSeek(input: GoalSeekInput): GoalSeekResult {
     };
   }
 
-  const zeroPayoff = payoffForAmount(input, 0);
-  if (zeroPayoff <= target) {
+  const zeroSim = simulate(input, 0);
+  if (meetsTarget(zeroSim, target)) {
     return {
       required_amount_inr: 0,
-      achieved_payoff_month: zeroPayoff,
+      achieved_payoff_month: zeroSim.totals.payoff_month,
       reachable: true,
       warning: "TARGET_ALREADY_MET",
     };
   }
 
   const highBound = roundInr(Math.max(0, input.principalInr));
-  const highPayoff = payoffForAmount(input, highBound);
-  if (highPayoff > target) {
+  const highSim = simulate(input, highBound);
+  if (!meetsTarget(highSim, target)) {
     return {
       required_amount_inr: highBound,
-      achieved_payoff_month: highPayoff,
+      achieved_payoff_month: highSim.totals.payoff_month,
       reachable: false,
       warning: "TARGET_UNREACHABLE",
     };
@@ -97,7 +115,7 @@ export function solvePayoffGoalSeek(input: GoalSeekInput): GoalSeekResult {
     if (high - low <= AMOUNT_TOLERANCE_INR) break;
     const mid = roundInr((low + high) / 2);
     if (mid <= low || mid >= high) break;
-    if (payoffForAmount(input, mid) <= target) {
+    if (meetsTarget(simulate(input, mid), target)) {
       high = mid;
     } else {
       low = mid;
@@ -105,9 +123,10 @@ export function solvePayoffGoalSeek(input: GoalSeekInput): GoalSeekResult {
   }
 
   const required = roundInr(high);
+  const finalSim = simulate(input, required);
   return {
     required_amount_inr: required,
-    achieved_payoff_month: payoffForAmount(input, required),
+    achieved_payoff_month: finalSim.totals.payoff_month,
     reachable: true,
   };
 }

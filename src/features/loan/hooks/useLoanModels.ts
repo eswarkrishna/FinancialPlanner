@@ -186,6 +186,8 @@ export function useLoanModels() {
       models.v.annual_interest_rate,
       models.v.tenure_months,
     );
+    const existingMonthlyExtra =
+      models.v.monthly_cash_to_loan_inr + models.v.monthly_salary_inr;
     return solvePayoffGoalSeek({
       principalInr: models.v.principal_inr,
       annualPercent: models.v.annual_interest_rate,
@@ -193,6 +195,8 @@ export function useLoanModels() {
       targetPayoffMonth: target,
       mode: goalSeekMode,
       emiOverride: keepEmi !== formulaEmi ? keepEmi : undefined,
+      existingMonthlyExtraInr:
+        goalSeekMode === "one_time_lump" ? existingMonthlyExtra : undefined,
     });
   }, [models, goalSeekTargetMonth, goalSeekMode]);
 

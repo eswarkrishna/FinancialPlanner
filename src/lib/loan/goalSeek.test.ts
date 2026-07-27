@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   scheduleFixedEmiWithMonthlyExtra,
-  schedulePrepayKeepEmi,
+  scheduleTimedPrepaysKeepEmi,
 } from "./amortisation";
 import { solvePayoffGoalSeek } from "./goalSeek";
 
@@ -59,19 +59,32 @@ describe("solvePayoffGoalSeek (§4.4.4 / §10.104–107)", () => {
       ...REF,
       targetPayoffMonth: 120,
       mode: "one_time_lump",
+      existingMonthlyExtraInr: 0,
     });
     expect(result.reachable).toBe(true);
     expect(result.required_amount_inr).toBeGreaterThan(0);
     expect(result.achieved_payoff_month).toBeLessThanOrEqual(120);
 
-    const withLump = schedulePrepayKeepEmi(
+    const withLump = scheduleTimedPrepaysKeepEmi(
       REF.principalInr,
       REF.annualPercent,
       REF.tenureMonths,
-      1,
-      result.required_amount_inr,
+      [{ month: 1, amount_inr: result.required_amount_inr }],
+      0,
     );
     expect(withLump.totals.payoff_month).toBeLessThanOrEqual(120);
+  });
+
+  it("treats large existing monthly extra as already meeting lump target (§10.106)", () => {
+    const result = solvePayoffGoalSeek({
+      ...REF,
+      targetPayoffMonth: 120,
+      mode: "one_time_lump",
+      existingMonthlyExtraInr: 100_000,
+    });
+    expect(result.warning).toBe("TARGET_ALREADY_MET");
+    expect(result.required_amount_inr).toBe(0);
+    expect(result.reachable).toBe(true);
   });
 
   it("rejects invalid target (§10.107)", () => {
@@ -82,6 +95,23 @@ describe("solvePayoffGoalSeek (§4.4.4 / §10.104–107)", () => {
     });
     expect(result.warning).toBe("TARGET_INVALID");
     expect(result.reachable).toBe(false);
+  });
+
+  it("does not report ALREADY_MET when EMI cannot amortise (§10.107)", () => {
+    const result = solvePayoffGoalSeek({
+      principalInr: 5_000_000,
+      annualPercent: 12,
+      tenureMonths: 168,
+      targetPayoffMonth: 12,
+      mode: "monthly_extra",
+      emiOverride: 1_000,
+    });
+    expect(result.warning).not.toBe("TARGET_ALREADY_MET");
+    if (result.reachable) {
+      expect(result.required_amount_inr).toBeGreaterThan(0);
+    } else {
+      expect(result.warning).toBe("TARGET_UNREACHABLE");
+    }
   });
 
   it("respects current-EMI override when solving", () => {

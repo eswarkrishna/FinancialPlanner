@@ -44,7 +44,8 @@ export function GoalSeekPanel({
       <p className="hint">
         Pick a target payoff month and solve for the smallest monthly extra or
         month-1 lump that gets you there (keep-EMI / reduce tenure). Apply writes
-        the amount into the matching loan scenario.
+        the amount into the matching loan scenario. Lump mode accounts for your
+        current monthly cash-to-loan and salary extras (same as staged prepays).
       </p>
       <div className="form-grid">
         <label>

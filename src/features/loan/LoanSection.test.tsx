@@ -336,5 +336,12 @@ describe("LoanSection", () => {
     expect(monthlyCash).not.toHaveValue("0");
     expect(monthlyCash).not.toHaveValue("");
     expect(Number(monthlyCash.getAttribute("value") ?? "0")).toBeGreaterThan(0);
+
+    // Reference salary ₹1L/mo already closes by month 120 under STAGED_PREPAY extras.
+    await user.click(screen.getByLabelText("One-time lump (month 1)"));
+    expect(
+      screen.getByText(/already pays off by this target/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apply to loan" })).toBeDisabled();
   });
 });

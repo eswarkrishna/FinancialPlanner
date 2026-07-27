@@ -1,5 +1,6 @@
 import { roundInr } from "../money";
 import { BALANCE_EPSILON_INR } from "../shared/constants";
+import type { Locale } from "../locale/types";
 import {
   scheduleFixedEmiWithMonthlyExtra,
   scheduleTimedPrepaysKeepEmi,
@@ -13,6 +14,15 @@ export type GoalSeekWarning =
   | "TARGET_ALREADY_MET"
   | "TARGET_UNREACHABLE"
   | "TARGET_INVALID";
+
+/**
+ * Goal-seek Apply targets (`BASE_INFLOW` / `STAGED_PREPAY`) use the §4.3–§4.5
+ * amortisation helpers for IN and US. UK schedules use `simulateUkCashflowSchedule`
+ * (ERC); inverse solve is deferred (§4.4.4).
+ */
+export function isGoalSeekSupported(locale: Locale): boolean {
+  return locale === "IN" || locale === "US";
+}
 
 export interface GoalSeekInput {
   principalInr: number;

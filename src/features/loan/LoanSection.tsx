@@ -90,6 +90,7 @@ export function LoanSection() {
     setGoalSeekMode,
     goalSeekResult,
     goalSeekCanApply,
+    goalSeekSupported,
     applyGoalSeek,
   } = useLoanModels();
 
@@ -842,6 +843,7 @@ export function LoanSection() {
         <GoalSeekPanel
           locale={locale}
           currencyLabel={currencyLabel}
+          supported={goalSeekSupported}
           targetMonth={goalSeekTargetMonth}
           mode={goalSeekMode}
           result={goalSeekResult}

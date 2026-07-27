@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildCumulativeInterestCurve,
   buildPrincipalCurve,
+  isGoalSeekSupported,
   solvePayoffGoalSeek,
   type GoalSeekMode,
   type GoalSeekResult,
@@ -172,7 +173,7 @@ export function useLoanModels() {
   );
 
   const goalSeekResult: GoalSeekResult | null = useMemo(() => {
-    if (!models) return null;
+    if (!models || !isGoalSeekSupported(locale)) return null;
     const target = Number.parseInt(goalSeekTargetMonth, 10);
     const keepEmi = resolveKeepEmi(
       models.v.principal_inr,
@@ -198,10 +199,12 @@ export function useLoanModels() {
       existingMonthlyExtraInr:
         goalSeekMode === "one_time_lump" ? existingMonthlyExtra : undefined,
     });
-  }, [models, goalSeekTargetMonth, goalSeekMode]);
+  }, [models, goalSeekTargetMonth, goalSeekMode, locale]);
 
+  const goalSeekSupported = isGoalSeekSupported(locale);
   const goalSeekCanApply = Boolean(
-    goalSeekResult?.reachable &&
+    goalSeekSupported &&
+      goalSeekResult?.reachable &&
       goalSeekResult.warning !== "TARGET_ALREADY_MET" &&
       goalSeekResult.required_amount_inr > 0,
   );
@@ -427,7 +430,9 @@ export function useLoanModels() {
   }
 
   function applyGoalSeek() {
-    if (!goalSeekResult || !goalSeekCanApply) return;
+    if (!isGoalSeekSupported(locale) || !goalSeekResult || !goalSeekCanApply) {
+      return;
+    }
     const amount = String(goalSeekResult.required_amount_inr);
     if (goalSeekMode === "monthly_extra") {
       setField("monthly_cash_to_loan_inr", amount);
@@ -577,6 +582,7 @@ export function useLoanModels() {
     setGoalSeekMode,
     goalSeekResult,
     goalSeekCanApply,
+    goalSeekSupported,
     applyGoalSeek,
   };
 }

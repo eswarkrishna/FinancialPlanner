@@ -213,7 +213,7 @@ Borrowers often know **when** they want the loan closed and need the tool to ans
 - `monthly_extra` → writes `monthly_cash_to_loan_inr` and selects scenario view `BASE_INFLOW` (`BASE_PLUS_MONTHLY_INFLOW`).
 - `one_time_lump` → replaces staged prepays with a single month-1 lump of `required_amount_inr` and selects `STAGED_PREPAY`.
 
-Uses the same keep-EMI / `emi_basis` override as other keep-EMI schedules. Fixed-rate only for v3.8 (floating goal-seek deferred). Educational planning only (§14) — not a lender quote.
+Uses the same keep-EMI / `emi_basis` override as other keep-EMI schedules. Fixed-rate only for v3.8 (floating goal-seek deferred). **Locale:** ships for **IN** and **US** (both Apply targets use the §4.3–§4.5 amortisation helpers). **UK deferred** — UK `BASE_INFLOW` / `STAGED_PREPAY` run on `simulateUkCashflowSchedule` (ERC / UK cashflow); inverse solve against that engine is out of scope while UK is in maintenance mode. Educational planning only (§14) — not a lender quote.
 
 ### 4.5 Extra monthly principal
 
@@ -1677,7 +1677,7 @@ Run with `npm run test:e2e` (builds the app, serves `dist/` via `vite preview`, 
 104. **Already met:** reference loan (§15) with `target_payoff_month = 168` and mode `monthly_extra` → `required_amount_inr = 0`, warning `TARGET_ALREADY_MET`.  
 105. **Monthly extra reaches target:** reference loan, `target_payoff_month = 120`, mode `monthly_extra` → `reachable = true`, `achieved_payoff_month ≤ 120`, and `scheduleFixedEmiWithMonthlyExtra` with `required_amount_inr` pays off by month 120; reducing the amount by ₹1 yields payoff after month 120 (or the solver amount is within ₹0.01 of the true minimum).  
 106. **Lump mode:** same principal/rate/tenure with mode `one_time_lump`, `existing_monthly_extra = 0`, target 120 → `scheduleTimedPrepaysKeepEmi` with the solved month-1 amount pays off by month 120. When `existing_monthly_extra` is large enough that zero lump already closes by the target, return `TARGET_ALREADY_MET`.  
-107. **Invalid / unreachable / open schedule:** `target_payoff_month = 0` → `TARGET_INVALID`; a keep-EMI path that never clears principal (EMI below interest) must not report `TARGET_ALREADY_MET` from a truncated `payoff_month`; UI Apply is disabled when `reachable = false` or amount is already met with no write needed.
+107. **Invalid / unreachable / open schedule / UK gate:** `target_payoff_month = 0` → `TARGET_INVALID`; a keep-EMI path that never clears principal (EMI below interest) must not report `TARGET_ALREADY_MET` from a truncated `payoff_month`; UI Apply is disabled when `reachable = false` or amount is already met with no write needed. On locale **UK**, the goal-seek panel does not run the IN amortisation solver or Apply (deferred; ERC cashflow engine mismatch).
 
 ### Phase 5 platform (§8, §4.9)
 

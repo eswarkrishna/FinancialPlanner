@@ -3,7 +3,7 @@ import {
   scheduleFixedEmiWithMonthlyExtra,
   scheduleTimedPrepaysKeepEmi,
 } from "./amortisation";
-import { solvePayoffGoalSeek } from "./goalSeek";
+import { isGoalSeekSupported, solvePayoffGoalSeek } from "./goalSeek";
 
 /** SPEC §15 reference loan. */
 const REF = {
@@ -112,6 +112,12 @@ describe("solvePayoffGoalSeek (§4.4.4 / §10.104–107)", () => {
     } else {
       expect(result.warning).toBe("TARGET_UNREACHABLE");
     }
+  });
+
+  it("supports IN and US only; UK is deferred (§10.107)", () => {
+    expect(isGoalSeekSupported("IN")).toBe(true);
+    expect(isGoalSeekSupported("US")).toBe(true);
+    expect(isGoalSeekSupported("UK")).toBe(false);
   });
 
   it("respects current-EMI override when solving", () => {

@@ -344,4 +344,19 @@ describe("LoanSection", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Apply to loan" })).toBeDisabled();
   });
+
+  it("defers goal-seek on UK locale (§10.107)", async () => {
+    const { LOCALE_STORAGE_KEY } = await import("../../lib/locale/types");
+    localStorage.setItem(LOCALE_STORAGE_KEY, "UK");
+    const user = userEvent.setup();
+    renderWithLocale(<LoanSection />);
+    await user.click(screen.getByRole("button", { name: /Load reference scenario/i }));
+
+    expect(screen.getByRole("heading", { name: "Payoff goal-seek" })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Goal-seek for UK mortgages.*deferred/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apply to loan" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Target payoff month")).not.toBeInTheDocument();
+  });
 });

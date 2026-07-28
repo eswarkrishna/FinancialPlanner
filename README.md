@@ -2,7 +2,7 @@
 
 ![FinancialPlanner loan and prepayment calculators](public/og-image.png)
 
-**Live demo:** [https://eswarkrishna.github.io/FinancialPlanner/](https://eswarkrishna.github.io/FinancialPlanner/)
+**Live demo:** [https://eswarakrishna.com/FinancialPlanner/](https://eswarakrishna.com/FinancialPlanner/)
 
 Spec-driven home-loan simulator for India (with US/UK locales): compare prepayment strategies, model unemployment with staged PF withdrawals, and audit amortisation schedules with bank-style reducing-balance math. Every formula and acceptance test lives in [`docs/SPEC.md`](docs/SPEC.md) so outputs stay reproducible; bank parity cases (HDFC/SBI EMI) are documented in [`docs/VALIDATION.md`](docs/VALIDATION.md).
 
@@ -49,7 +49,7 @@ Educational software only. EPF rules, lender charges, and taxes vary — see §1
 
 Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml) and deploys the built SPA.
 
-**Live URL (after enable):** [https://eswarkrishna.github.io/FinancialPlanner/](https://eswarkrishna.github.io/FinancialPlanner/)
+**Live URL (after enable):** [https://eswarakrishna.com/FinancialPlanner/](https://eswarakrishna.com/FinancialPlanner/) — served under the custom domain configured on the `eswarkrishna.github.io` user site; the original [https://eswarkrishna.github.io/FinancialPlanner/](https://eswarkrishna.github.io/FinancialPlanner/) redirects automatically.
 
 GitHub does **not** offer Pages on **private** repos with the free plan. Either make the repo public, use a paid plan, deploy via AWS (below), or connect to [Cloudflare Pages](https://pages.cloudflare.com/) / [Netlify](https://www.netlify.com/).
 

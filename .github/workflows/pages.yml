@@ -1,4 +1,5 @@
-# Public demo: https://eswarkrishna.github.io/FinancialPlanner/
+# Public demo: https://eswarakrishna.com/FinancialPlanner/ (via custom domain on the
+# eswarkrishna.github.io user site; https://eswarkrishna.github.io/FinancialPlanner/ redirects).
 name: GitHub Pages
 
 on:

@@ -58,6 +58,7 @@ manual smoke checks.
 | 10.102 | `CURRENT_EMI_TOO_LOW` when contractual EMI ≤ first-month interest (§4.4.3) | `src/lib/loan/resolveKeepEmi.test.ts`, `src/features/loan/LoanSection.test.tsx` |
 | 10.103 | Keep-tenure results identical under baseline vs current `emi_basis` (§4.4.3) | `src/lib/loan/resolveKeepEmi.test.ts` |
 | 10.104–107 | Payoff goal-seek inverse solver + Apply; UK deferred (§4.4.4) | `src/lib/loan/goalSeek.test.ts`, `src/features/loan/LoanSection.test.tsx` |
+| 10.108–111 | Trust trio: RBI fee hint, crossover KPI, rate presets (§4.3.2 / §4.4.1 / §4.9.2) | `src/lib/loan/crossover.test.ts`, `src/lib/loan/rateChanges.test.ts`, `src/features/loan/LoanSection.test.tsx` |
 
 ## Golden contracts
 

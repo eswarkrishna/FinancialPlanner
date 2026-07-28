@@ -63,6 +63,7 @@ export function LoanSection() {
     activeWarnings,
     principalCurve,
     interestCurve,
+    crossoverMonth,
     scenarioView,
     setScenarioView,
     prepaySource,
@@ -76,6 +77,7 @@ export function LoanSection() {
     addRateChange,
     removeRateChange,
     updateRateChange,
+    applyRatePreset,
     exportScheduleCsv,
     exportSchedulePdf,
     exportScenarioJson,
@@ -135,6 +137,7 @@ export function LoanSection() {
           activeWarnings={activeWarnings}
           emiLabel={emiLabel}
           emiValue={models.base.emi_inr}
+          crossoverMonth={crossoverMonth}
         />
       )}
 
@@ -227,6 +230,23 @@ export function LoanSection() {
               <option value="percent">Percent of prepaid principal</option>
             </select>
           </label>
+          {locale === "IN" ? (
+            <p className="hint rbi-fee-note">
+              Floating-rate home loans to individuals generally cannot carry
+              foreclosure or prepayment penalties under RBI directions — verify
+              with your lender. This note is educational only, not legal advice.
+            </p>
+          ) : null}
+          {locale === "IN" &&
+          inputs.rate_type === "floating" &&
+          (inputs.prepayment_fee_type === "flat" ||
+            inputs.prepayment_fee_type === "percent") ? (
+            <p className="hint rbi-fee-hint" role="status">
+              You selected a floating rate and a prepayment fee. Under typical RBI
+              rules for individual floating loans, such fees often do not apply —
+              confirm with your lender before modelling a charge.
+            </p>
+          ) : null}
           {inputs.prepayment_fee_type === "flat" && (
             <label>
               Prepayment fee ({currencyLabel})
@@ -254,6 +274,8 @@ export function LoanSection() {
             onAdd={addRateChange}
             onRemove={removeRateChange}
             onChange={updateRateChange}
+            onApplyPreset={applyRatePreset}
+            showRbiPresetCopy={locale === "IN"}
           />
         ) : null}
         </FormSection>

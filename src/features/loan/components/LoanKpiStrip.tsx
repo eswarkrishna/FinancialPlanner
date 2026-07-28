@@ -11,6 +11,7 @@ interface LoanKpiStripProps {
   activeWarnings: string[];
   emiLabel: string;
   emiValue: number;
+  crossoverMonth?: number | null;
 }
 
 function findRow(
@@ -27,6 +28,7 @@ export function LoanKpiStrip({
   activeWarnings,
   emiLabel,
   emiValue,
+  crossoverMonth = null,
 }: LoanKpiStripProps) {
   const money = (value: number) => formatMoneyKpi(value, locale);
   const activeRow = findRow(comparisonRows, scenarioView) ?? comparisonRows[0];
@@ -94,6 +96,14 @@ export function LoanKpiStrip({
       label: "Min cash",
       value: money(activeRow.minCashBalance),
       tone: activeRow.minCashBalance < 0 ? "danger" : "default",
+    });
+  }
+
+  if (crossoverMonth != null && crossoverMonth > 0) {
+    items.push({
+      id: "crossover",
+      label: "Principal > interest",
+      value: `From month ${crossoverMonth}`,
     });
   }
 

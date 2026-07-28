@@ -15,55 +15,51 @@ This file lives **next to** [`SPEC.md`](SPEC.md). It lists **detailed tasks** fo
 
 | Field | Value |
 |-------|-------|
-| **Feature name** | Payoff goal-seek (inverse solver) |
-| **SPEC sections** | §4.4.4, §4.9, §10.104–107 |
-| **Branch / PR** | `cursor/payoff-goal-seek-1406` |
-| **Started** | 2026-07-27 |
+| **Feature name** | Loan-tab trust trio (RBI fee hint + crossover KPI + rate presets) |
+| **SPEC sections** | §4.3.2, §4.4.1, §4.9.2, §10.108–111 |
+| **Branch / PR** | `cursor/loan-trust-trio-1406` |
+| **Started** | 2026-07-28 |
 
 ---
 
 ## Phase 0 — Intake & research
 
-- [x] **0.1** User outcome. *Borrowers enter a target payoff month and get the required monthly extra or month-1 lump.*
-- [x] **0.2** Assumptions. *Keep-EMI path only; fixed-rate v3.8; bisection to ₹0.01.*
-- [x] **0.3** Open questions. *(N/A — floating goal-seek deferred)*
-- [x] **0.4** Spike. *(N/A — idea backlog A-1)*
-- [x] **0.5** Research. *`docs/research/2026-07-idea-backlog-expansion.md`*
+- [x] **0.1** Outcome. *Borrowers see RBI fee context, when principal overtakes interest, and one-click floating rate presets.*
+- [x] **0.2** Assumptions. *IN-only RBI copy; presets replace rate_changes; crossover from active schedule rows.*
+- [x] **0.3–0.5** Research. *`docs/research/2026-07-idea-backlog-expansion.md` A-4/A-5/A-6*
 
 ---
 
-## Phase 1 — Requirements (`docs/SPEC.md`)
+## Phase 1 — Requirements
 
-- [x] **1.** SPEC v3.8: §4.4.4, §4.9 panel bullet, §10.104–107.
+- [x] **1.** SPEC v3.9: §4.3.2, §4.4.1 RBI note, §4.9.2, §10.108–111
 
 ---
 
-## Phase 2 — Implementation (code)
+## Phase 2 — Implementation
 
-- [x] **2.B** `src/lib/loan/goalSeek.ts` bisection solver
-- [x] **2.C** `GoalSeekPanel` + `useLoanModels` Apply wiring
-- [x] **2.D** CSS for radio fieldset / KPIs
+- [x] **2.** `crossover.ts`, `buildRatePresetEntries`, LoanSection / RateChangesEditor / LoanKpiStrip
 
 ---
 
 ## Phase 3 — Automated verification
 
-- [x] **3.** Vitest §10.104–107 + LoanSection Apply smoke
+- [x] **3.** Unit + LoanSection UI tests for §10.108–111
 
 ---
 
 ## Phase 4 — Feature sign-off
 
-- [x] **4.** `npm run test` / `lint` / `build` green on branch
+- [x] **4.** lint / test / build green
 
 ---
 
 ## Phase 5 — Harness & knowledge
 
-- [x] **5.** TEST-MAP, FEATURE-ROADMAP, CHANGELOG, LEARNINGS updates
+- [x] **5.** TEST-MAP, FEATURE-ROADMAP, CHANGELOG, LEARNINGS
 
 ---
 
 ## Phase 6 — Ship
 
-- [ ] **6.** Commit / PR cite SPEC §4.4.4
+- [ ] **6.** Commit / PR

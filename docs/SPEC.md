@@ -8,13 +8,13 @@
 
 # Loan Payoff Simulator — Product & Engineering Specification
 
-**Version:** 3.8  
+**Version:** 3.9  
 **Audience:** Engineers / Cursor agents implementing the application  
 **Locale:** India (INR, lakhs in UI optional)  
 **US locale spec:** [`SPEC-US.md`](SPEC-US.md) — parallel requirements for US employees (401(k), mortgage, USD)  
 **UK locale spec:** [`SPEC-UK.md`](SPEC-UK.md) — parallel requirements for UK employees (redundancy/JSA/SMI job-loss bridge, ISA-first equity sleeve, GBP; no early pension access)  
 **Status:** Draft for implementation  
-**Gap-fill backlog:** [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-competitors.md) — competitor parity items; this version ships **prepayment fee modeling** + **Reduce EMI vs Reduce Tenure** comparison (§4.4.1 / §4.9), **deterministic floating-rate resets** on the loan tab (§4.3.1), India instrument calculators (**PPF** §4.17, **SIP** §4.18, **SSY** §4.19, **Gratuity** §4.20, **Lumpsum** §4.21), **PDF amortisation export** on the loan tab, **budget chart view toggle + savings-rate bands** (§4.16.5), **loan scenario save/compare slots** (§4.9.1), **current-EMI basis for keep-EMI schedules** (§4.4.3), and **payoff goal-seek** (§4.4.4). Bank parity cases: [`VALIDATION.md`](VALIDATION.md).  
+**Gap-fill backlog:** [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-competitors.md) — competitor parity items; this version ships **prepayment fee modeling** + **Reduce EMI vs Reduce Tenure** comparison (§4.4.1 / §4.9), **deterministic floating-rate resets** on the loan tab (§4.3.1), India instrument calculators (**PPF** §4.17, **SIP** §4.18, **SSY** §4.19, **Gratuity** §4.20, **Lumpsum** §4.21), **PDF amortisation export** on the loan tab, **budget chart view toggle + savings-rate bands** (§4.16.5), **loan scenario save/compare slots** (§4.9.1), **current-EMI basis for keep-EMI schedules** (§4.4.3), **payoff goal-seek** (§4.4.4), and **loan-tab trust trio** (§4.3.2 / §4.4.1 / §4.9.2 — RBI fee hint, principal/interest crossover KPI, repo-cycle rate presets). Bank parity cases: [`VALIDATION.md`](VALIDATION.md).  
 **SEO gap-fill:** [`research/2026-07-seo-routes-noscript.md`](research/2026-07-seo-routes-noscript.md) — path routes, per-route HTML shells, noscript, on-page content (§8 extended; §10.52–58).
 
 ---
@@ -119,6 +119,21 @@ When `rate_type = floating`, the loan uses a **piecewise-constant** annual nomin
 
 **Privacy note (loan tab):** Visible copy: “Your data never leaves your browser — inputs are stored in localStorage on this device only.”
 
+#### 4.3.2 Repo-cycle rate presets (floating panel)
+
+When `rate_type = floating`, the rate-reset editor must offer **one-click deterministic presets** that replace the current `rate_changes` array (idea backlog A-6). No live repo/MCLR feeds (§11).
+
+| Preset ID | Label | Generated `rate_changes` (relative to form `annual_interest_rate` = R₀) |
+|-----------|-------|------------------------------------------------------------------------|
+| `plus_50bps_m13` | +50 bps in month 13 | `[{ month: 13, annual_rate: R₀ + 0.50 }]` |
+| `minus_25bps_yearly_x3` | −25 bps every 12 months ×3 | months **13, 25, 37** at `R₀ − 0.25`, `R₀ − 0.50`, `R₀ − 0.75` |
+| `repo_cycle_shape` | Illustrative repo-cycle shape | months **13, 25, 37, 49** at `R₀ + 0.25`, `R₀ + 0.50`, `R₀ + 0.25`, `R₀` |
+
+- Skip any generated row whose `month > tenure_months` or `month < 2`.  
+- Rates are rounded to **2 decimal places** (percent points).  
+- Applying a preset **replaces** existing rate-change rows (does not merge).  
+- Copy must label presets as **illustrative / educational**, not a forecast of RBI policy.
+
 ### 4.4 Prepayment engine (v1 must support)
 
 Prepayments are applied **at month boundary after scheduled EMI** unless advanced setting `prepayment_timing` = `mid_month` (optional; default `month_start_after_emi`). Pro-rata mid-month interest accrual is **deferred** (v1 uses month boundary only).
@@ -156,6 +171,8 @@ Banks often charge a foreclosure / prepayment fee; without it, “interest saved
 - **Net savings after fee** = `gross_interest_saved_inr − prepayment_fees_inr`.  
 - UI must show both KPIs on prepay scenarios and in the Reduce EMI vs Reduce Tenure panel (§4.9).  
 - Default type = `none` so existing goldens / BASE behaviour are unchanged until the user opts in.
+
+**RBI foreclosure-fee context (India, idea backlog A-4):** Near the fee inputs, show a standing educational note: floating-rate loans to individuals generally cannot carry foreclosure / prepayment penalties under RBI directions — **verify with your lender**. When `locale = IN`, `rate_type = floating`, and `prepayment_fee_type` is `flat` or `percent`, surface an additional **inline hint** with the same framing (not legal advice; §14). US/UK tabs omit the RBI-specific copy.
 
 #### 4.4.2 Prepayment strategy comparison (Reduce EMI vs Reduce Tenure)
 
@@ -320,6 +337,14 @@ Named scenario slots on the **loan tab** — save the current form, reload it la
 **Compare.** A table shows one row for the **current form** (omitted while current inputs do not parse) plus one per saved slot: name, saved scenario label, baseline EMI, payoff month, total interest, total paid — each slot computed with **its own** saved inputs and scenario view via the §4.3–§4.8 engine (no stored totals; recomputed on render). Slots whose inputs no longer parse render an "invalid" row instead of numbers. When a saved scenario view has no matching engine bundle after recompute, the row falls back to **Baseline** for the label and totals together (mirrors the live view reset).
 
 **Privacy.** Slots live only in `localStorage`; analytics must not transmit slot names or stored values (§5.1).
+
+#### 4.9.2 Interest / principal crossover KPI
+
+For the **active** amortisation schedule, compute the first month index where the scheduled **principal portion** of that month's EMI exceeds the **interest portion** (`principal_inr > interest_inr` on the row; ignore `prepayment_inr` for the comparison). Helper: `findPrincipalInterestCrossover(rows)`.
+
+- If found, show on the loan KPI strip: **“Principal > interest from month M”** (idea backlog A-5).  
+- If never (e.g. short remaining tenure or interest-dominant path), omit the KPI (do not invent a month).  
+- Optional schedule callout may repeat the same month; not required for §10.
 
 ### 4.10 Multi-debt payoff planner
 
@@ -1678,6 +1703,13 @@ Run with `npm run test:e2e` (builds the app, serves `dist/` via `vite preview`, 
 105. **Monthly extra reaches target:** reference loan, `target_payoff_month = 120`, mode `monthly_extra` → `reachable = true`, `achieved_payoff_month ≤ 120`, and `scheduleFixedEmiWithMonthlyExtra` with `required_amount_inr` pays off by month 120; reducing the amount by ₹1 yields payoff after month 120 (or the solver amount is within ₹0.01 of the true minimum).  
 106. **Lump mode:** same principal/rate/tenure with mode `one_time_lump`, `existing_monthly_extra = 0`, target 120 → `scheduleTimedPrepaysKeepEmi` with the solved month-1 amount pays off by month 120. When `existing_monthly_extra` is large enough that zero lump already closes by the target, return `TARGET_ALREADY_MET`.  
 107. **Invalid / unreachable / open schedule / UK gate:** `target_payoff_month = 0` → `TARGET_INVALID`; a keep-EMI path that never clears principal (EMI below interest) must not report `TARGET_ALREADY_MET` from a truncated `payoff_month`; UI Apply is disabled when `reachable = false` or amount is already met with no write needed. On locale **UK**, the goal-seek panel does not run the IN amortisation solver or Apply (deferred; ERC cashflow engine mismatch).
+
+### Loan-tab trust trio (§4.3.2 / §4.4.1 / §4.9.2)
+
+108. **RBI fee hint:** on IN locale with `rate_type = floating` and `prepayment_fee_type = flat` (or `percent`), the loan tab shows an inline hint that floating-rate individual loans generally cannot carry foreclosure fees under RBI directions and to verify with the lender; the standing RBI note is visible near fee inputs for IN even when fee type is `none`.  
+109. **Crossover KPI:** reference loan (§15) baseline schedule → `findPrincipalInterestCrossover` returns a month **M** with `1 < M ≤ 168` where row `M` has `principal_inr > interest_inr` and no earlier row does; KPI strip shows that month.  
+110. **Rate presets:** with `rate_type = floating` and `annual_interest_rate = 7.9`, applying preset `plus_50bps_m13` yields a single change `{ month: 13, annual_rate: 8.4 }`; `minus_25bps_yearly_x3` yields three rows at months 13/25/37 with rates 7.65 / 7.40 / 7.15.  
+111. **Preset replace:** applying a second preset replaces (does not append to) the previous `rate_changes` list.
 
 ### Phase 5 platform (§8, §4.9)
 

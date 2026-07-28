@@ -11,6 +11,7 @@ export * from "./giaLiquidation";
 export * from "./loanFormFields";
 export * from "./prepaymentFee";
 export * from "./goalSeek";
+export * from "./crossover";
 export * from "./scenarioViews";
 export * from "./stagedPrepays";
 export * from "./rateChanges";

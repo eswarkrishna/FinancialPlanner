@@ -4,6 +4,14 @@ Short, dated notes after features, incidents, or spikes. Newest first.
 
 ---
 
+## 2026-07-28 — Production outage: custom domain before DNS
+
+- **Context:** `#88` switched `VITE_SITE_URL` / README live demo to `https://eswarakrishna.com/FinancialPlanner` while apex DNS still returned NXDOMAIN. GitHub Pages on `github.io` kept serving, but the advertised production URL and baked canonicals/sitemap/OG tags pointed at a dead host.
+- **What we learned:** Treat custom-domain SEO cutovers as a **ops gate**, not a code-only PR. The PR body already said “merge after domain is live” — that gate was skipped. Verify `dig`/`curl` on the apex **before** flipping `DEFAULT_SITE_URL`.
+- **Action:** Reverted site URL to `eswarkrishna.github.io/FinancialPlanner`. Re-apply the custom domain only after Pages custom-domain + HTTPS + DNS resolve.
+
+---
+
 ## 2026-07-28 — Loan-tab trust trio (A-4/A-5/A-6)
 
 - **Context:** Idea backlog trust layer after goal-seek — RBI fee copy, crossover KPI, floating presets.

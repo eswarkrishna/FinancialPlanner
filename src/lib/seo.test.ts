@@ -73,7 +73,7 @@ describe("seo", () => {
   });
 
   it("canonical, sitemap, and build shells share one URL per tab (§10.59)", () => {
-    const site = "https://eswarakrishna.com/FinancialPlanner";
+    const site = "https://eswarkrishna.github.io/FinancialPlanner";
     const routerBase = "/FinancialPlanner";
     const sitemap = buildSitemapXml(site);
 
@@ -90,7 +90,7 @@ describe("seo", () => {
     }
 
     expect(tabPageUrl("debt", site)).toBe(
-      "https://eswarakrishna.com/FinancialPlanner/debt",
+      "https://eswarkrishna.github.io/FinancialPlanner/debt",
     );
   });
 

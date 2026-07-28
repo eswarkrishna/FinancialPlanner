@@ -1,5 +1,5 @@
-# Public demo: https://eswarakrishna.com/FinancialPlanner/ (via custom domain on the
-# eswarkrishna.github.io user site; https://eswarkrishna.github.io/FinancialPlanner/ redirects).
+# Public demo: https://eswarkrishna.github.io/FinancialPlanner/
+# Do not point VITE_SITE_URL at a custom domain until DNS resolves (A/CNAME + Pages custom domain).
 name: GitHub Pages
 
 on:

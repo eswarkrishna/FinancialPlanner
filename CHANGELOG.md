@@ -17,6 +17,10 @@ Versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) at the 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Production site URL** — restore `VITE_SITE_URL` / `DEFAULT_SITE_URL` to `https://eswarkrishna.github.io/FinancialPlanner` after `#88` pointed canonicals and the README live demo at `eswarakrishna.com` before DNS existed (NXDOMAIN). Re-point to the custom domain only after Pages custom-domain + DNS are verified live.
+
 ### Added
 
 - **Loan-tab trust trio (§4.3.2 / §4.4.1 / §4.9.2)** — India RBI foreclosure-fee educational note (+ conditional hint when floating + fee), principal-overtakes-interest crossover KPI on the active schedule, and one-click floating rate-reset presets (+50 bps m13, −25 bps yearly ×3, illustrative repo-cycle shape).

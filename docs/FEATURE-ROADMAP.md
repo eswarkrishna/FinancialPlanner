@@ -93,7 +93,7 @@ Source: [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-c
 Source: [`research/2026-07-idea-backlog-expansion.md`](research/2026-07-idea-backlog-expansion.md) — SPEC change first for each (§ noted in the note's spec delta).
 
 - [x] Payoff goal-seek (inverse solver: target date → required extra/lump) — A-1 / §4.4.4 shipped
-- [ ] Loan-tab trust trio: RBI fee note (A-4) + interest/principal crossover KPI (A-5) + repo-cycle rate presets (A-6)
+- [x] Loan-tab trust trio: RBI fee note (A-4) + interest/principal crossover KPI (A-5) + repo-cycle rate presets (A-6) — §4.3.2 / §4.4.1 / §4.9.2 shipped
 - [ ] Annual bonus sweep — yearly recurring prepay rule (A-3)
 - [ ] Balance transfer / refinance comparator with breakeven month (A-2)
 - [ ] Loan eligibility / FOIR calculator (A-7)

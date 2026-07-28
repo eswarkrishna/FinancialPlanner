@@ -1,4 +1,8 @@
-import type { RateChangeEntry } from "../../../lib/loan/rateChanges";
+import type {
+  RateChangeEntry,
+  RatePresetId,
+} from "../../../lib/loan/rateChanges";
+import { RATE_PRESET_OPTIONS } from "../../../lib/loan/rateChanges";
 import { TableWrap } from "../../../components/TableWrap";
 
 interface RateChangesEditorProps {
@@ -6,6 +10,7 @@ interface RateChangesEditorProps {
   onAdd: () => void;
   onRemove: (id: string) => void;
   onChange: (id: string, field: "month" | "annual_rate", value: string) => void;
+  onApplyPreset?: (presetId: RatePresetId) => void;
 }
 
 export function RateChangesEditor({
@@ -13,14 +18,29 @@ export function RateChangesEditor({
   onAdd,
   onRemove,
   onChange,
+  onApplyPreset,
 }: RateChangesEditorProps) {
   return (
     <div className="rate-changes">
       <h3>Rate reset schedule</h3>
       <p className="hint">
         Add future rate changes (month 2 onward). EMI recalculates at each reset with
-        the remaining tenure.
+        the remaining tenure. Presets are illustrative only — not an RBI forecast.
       </p>
+      {onApplyPreset ? (
+        <div className="rate-preset-actions" role="group" aria-label="Rate reset presets">
+          {RATE_PRESET_OPTIONS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="btn secondary btn-sm"
+              onClick={() => onApplyPreset(preset.id)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {entries.length === 0 ? (
         <p className="hint">No rate changes yet — only the initial rate applies.</p>
       ) : (

@@ -39,8 +39,11 @@ import {
 import {
   newRateChangeEntry,
   parseRateChanges,
+  buildRatePresetEntries,
   type RateChangeEntry,
+  type RatePresetId,
 } from "../../../lib/loan/rateChanges";
+import { findPrincipalInterestCrossover } from "../../../lib/loan/crossover";
 import {
   LOAN_FORM_STORAGE_VERSION,
   readLoanFormState,
@@ -255,6 +258,11 @@ export function useLoanModels() {
     [activeRows],
   );
 
+  const crossoverMonth = useMemo(
+    () => findPrincipalInterestCrossover(activeRows),
+    [activeRows],
+  );
+
   useEffect(() => {
     if (skipPersistRef.current) {
       skipPersistRef.current = false;
@@ -429,6 +437,17 @@ export function useLoanModels() {
     );
   }
 
+  function applyRatePreset(presetId: RatePresetId) {
+    if (!parsed.success) return;
+    setRateChanges(
+      buildRatePresetEntries(
+        presetId,
+        parsed.data.annual_interest_rate,
+        parsed.data.tenure_months,
+      ),
+    );
+  }
+
   function applyGoalSeek() {
     if (!isGoalSeekSupported(locale) || !goalSeekResult || !goalSeekCanApply) {
       return;
@@ -554,6 +573,7 @@ export function useLoanModels() {
     activeWarnings,
     principalCurve,
     interestCurve,
+    crossoverMonth,
     scenarioView,
     setScenarioView,
     prepaySource,
@@ -567,6 +587,7 @@ export function useLoanModels() {
     addRateChange,
     removeRateChange,
     updateRateChange,
+    applyRatePreset,
     exportScheduleCsv,
     exportSchedulePdf,
     exportScenarioJson,

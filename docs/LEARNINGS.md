@@ -4,6 +4,14 @@ Short, dated notes after features, incidents, or spikes. Newest first.
 
 ---
 
+## 2026-07-28 — Loan-tab trust trio (A-4/A-5/A-6)
+
+- **Context:** Idea backlog trust layer after goal-seek — RBI fee copy, crossover KPI, floating presets.
+- **What we learned:** Presets that **replace** `rate_changes` are clearer than merge (avoids duplicate months). Crossover is a pure row scan (`principal_inr > interest_inr`); keep it on the *active* schedule so prepays shift the KPI honestly.
+- **Action:** IN-only RBI copy; US/UK omit. Next: annual bonus sweep (A-3).
+
+---
+
 ## 2026-07-27 — Payoff goal-seek inverse solver (§4.4.4)
 
 - **Context:** India wedge idea backlog A-1 — strongest differentiator vs bank EMI calculators (“what should I pay” vs “what happens if”).

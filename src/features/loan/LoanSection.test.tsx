@@ -359,4 +359,38 @@ describe("LoanSection", () => {
     expect(screen.queryByRole("button", { name: "Apply to loan" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Target payoff month")).not.toBeInTheDocument();
   });
+
+  it("shows RBI fee note, crossover KPI, and floating rate presets (§10.108–111)", async () => {
+    const { LOCALE_STORAGE_KEY } = await import("../../lib/locale/types");
+    localStorage.setItem(LOCALE_STORAGE_KEY, "IN");
+    const user = userEvent.setup();
+    renderWithLocale(<LoanSection />);
+    await user.click(screen.getByRole("button", { name: /Load reference scenario/i }));
+
+    expect(
+      screen.getByText(/generally cannot carry foreclosure or prepayment penalties under RBI/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/From month \d+/)).toBeInTheDocument();
+    expect(screen.getByText("Principal > interest")).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Rate type"), "floating");
+    expect(
+      screen.getByRole("button", { name: "+50 bps in month 13" }),
+    ).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Prepayment fee type"), "flat");
+    expect(
+      screen.getByText(/You selected a floating rate and a prepayment fee/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "+50 bps in month 13" }));
+    expect(screen.getByDisplayValue("13")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("8.4")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "−25 bps every 12 months ×3" }),
+    );
+    expect(screen.getByDisplayValue("7.65")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("8.4")).not.toBeInTheDocument();
+  });
 });

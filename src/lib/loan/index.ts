@@ -14,5 +14,6 @@ export * from "./goalSeek";
 export * from "./crossover";
 export * from "./scenarioViews";
 export * from "./stagedPrepays";
+export * from "./annualBonusSweep";
 export * from "./rateChanges";
 export * from "./rateSchedule";

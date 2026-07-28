@@ -1,5 +1,6 @@
 import type { Locale } from "../locale/types";
 import type { StagedPrepayEntry } from "../loan/stagedPrepays";
+import type { AnnualBonusSweepEntry } from "../loan/annualBonusSweep";
 import type { RateChangeEntry } from "../loan/rateChanges";
 import {
   SCENARIO_LABELS,
@@ -20,6 +21,7 @@ export interface LoanFormPersistedState {
   scenarioView: ScenarioView;
   prepaySource: PrepaySource;
   stagedPrepays: StagedPrepayEntry[];
+  annualBonusSweeps: AnnualBonusSweepEntry[];
   rateChanges: RateChangeEntry[];
 }
 
@@ -43,6 +45,21 @@ function isRateChangeEntry(value: unknown): value is RateChangeEntry {
 function normalizeRateChanges(value: unknown): RateChangeEntry[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isRateChangeEntry);
+}
+
+function isAnnualBonusSweepEntry(value: unknown): value is AnnualBonusSweepEntry {
+  if (!value || typeof value !== "object") return false;
+  const entry = value as Partial<AnnualBonusSweepEntry>;
+  return (
+    typeof entry.id === "string" &&
+    typeof entry.month_of_year === "string" &&
+    typeof entry.amount_inr === "string"
+  );
+}
+
+function normalizeAnnualBonusSweeps(value: unknown): AnnualBonusSweepEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isAnnualBonusSweepEntry);
 }
 
 function isStagedPrepayEntry(value: unknown): value is StagedPrepayEntry {
@@ -82,6 +99,10 @@ function isValidPersistedState(value: Partial<LoanFormPersistedState>): value is
   if (!isValidPrepaySource(value.prepaySource)) return false;
   if (!Array.isArray(value.stagedPrepays)) return false;
   if (!value.stagedPrepays.every(isStagedPrepayEntry)) return false;
+  if (value.annualBonusSweeps !== undefined) {
+    if (!Array.isArray(value.annualBonusSweeps)) return false;
+    if (!value.annualBonusSweeps.every(isAnnualBonusSweepEntry)) return false;
+  }
   if (value.rateChanges !== undefined) {
     if (!Array.isArray(value.rateChanges)) return false;
     if (!value.rateChanges.every(isRateChangeEntry)) return false;
@@ -109,6 +130,7 @@ export function normalizeLoanFormSnapshot(value: unknown): LoanFormSnapshot | nu
     scenarioView: snapshot.scenarioView,
     prepaySource: snapshot.prepaySource,
     stagedPrepays: normalizeStagedPrepays(snapshot.stagedPrepays),
+    annualBonusSweeps: normalizeAnnualBonusSweeps(snapshot.annualBonusSweeps),
     rateChanges: normalizeRateChanges(snapshot.rateChanges),
   };
 }

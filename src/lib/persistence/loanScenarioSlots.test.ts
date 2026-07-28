@@ -15,6 +15,7 @@ function snapshot(principal: string): LoanFormSnapshot {
     scenarioView: "BASE",
     prepaySource: "cash",
     stagedPrepays: [],
+    annualBonusSweeps: [],
     rateChanges: [],
   };
 }

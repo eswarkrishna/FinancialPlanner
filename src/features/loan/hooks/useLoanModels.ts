@@ -26,10 +26,18 @@ import {
   trackLoanLoadReference,
   trackLoanStagedPrepayAdd,
   trackLoanStagedPrepayRemove,
+  trackLoanAnnualBonusSweepAdd,
+  trackLoanAnnualBonusSweepRemove,
 } from "../../../lib/analytics";
 import { EMPTY_LOAN_FORM } from "../../../lib/loan/loanFormFields";
 import type { PrepaySource } from "../../../lib/loan/scenarioViews";
 import { SCENARIO_LABELS, type ScenarioView } from "../../../lib/loan/scenarioViews";
+import {
+  buildTimedPrepayEvents,
+  newAnnualBonusSweepEntry,
+  parseAnnualBonusSweeps,
+  type AnnualBonusSweepEntry,
+} from "../../../lib/loan/annualBonusSweep";
 import {
   newStagedPrepayEntry,
   parseStagedPrepays,
@@ -92,6 +100,7 @@ function initialLoanState(locale: ReturnType<typeof useLocale>["locale"]) {
       scenarioView: stored.scenarioView,
       prepaySource: stored.prepaySource,
       stagedPrepays: stored.stagedPrepays,
+      annualBonusSweeps: stored.annualBonusSweeps ?? [],
       rateChanges: stored.rateChanges,
     };
   }
@@ -100,6 +109,7 @@ function initialLoanState(locale: ReturnType<typeof useLocale>["locale"]) {
     scenarioView: "BASE" as ScenarioView,
     prepaySource: "cash" as PrepaySource,
     stagedPrepays: [] as StagedPrepayEntry[],
+    annualBonusSweeps: [] as AnnualBonusSweepEntry[],
     rateChanges: [] as RateChangeEntry[],
   };
 }
@@ -120,6 +130,9 @@ export function useLoanModels() {
   const [stagedPrepays, setStagedPrepays] = useState<StagedPrepayEntry[]>(
     () => initialLoanState(locale).stagedPrepays,
   );
+  const [annualBonusSweeps, setAnnualBonusSweeps] = useState<AnnualBonusSweepEntry[]>(
+    () => initialLoanState(locale).annualBonusSweeps,
+  );
   const [rateChanges, setRateChanges] = useState<RateChangeEntry[]>(
     () => initialLoanState(locale).rateChanges,
   );
@@ -137,7 +150,14 @@ export function useLoanModels() {
     return effectiveLiquidForLocale(parsed.data, locale);
   }, [parsed, locale]);
 
-  const stagedEvents = useMemo(() => parseStagedPrepays(stagedPrepays), [stagedPrepays]);
+  const stagedEvents = useMemo(() => {
+    if (!parsed.success) return [];
+    return buildTimedPrepayEvents(
+      stagedPrepays,
+      annualBonusSweeps,
+      parsed.data.tenure_months,
+    );
+  }, [stagedPrepays, annualBonusSweeps, parsed]);
   const parsedRateChanges = useMemo(() => parseRateChanges(rateChanges), [rateChanges]);
 
   const models = useMemo(() => {
@@ -275,9 +295,10 @@ export function useLoanModels() {
       scenarioView,
       prepaySource,
       stagedPrepays,
+      annualBonusSweeps,
       rateChanges,
     });
-  }, [locale, inputs, scenarioView, prepaySource, stagedPrepays, rateChanges]);
+  }, [locale, inputs, scenarioView, prepaySource, stagedPrepays, annualBonusSweeps, rateChanges]);
 
   function setField<K extends keyof LoanInput>(key: K, value: string) {
     setImportError(null);
@@ -303,6 +324,7 @@ export function useLoanModels() {
     scenarioView: ScenarioView;
     prepaySource: PrepaySource;
     stagedPrepays: StagedPrepayEntry[];
+    annualBonusSweeps: AnnualBonusSweepEntry[];
     rateChanges: RateChangeEntry[];
   }) {
     skipPersistRef.current = true;
@@ -310,6 +332,7 @@ export function useLoanModels() {
     setScenarioView(next.scenarioView);
     setPrepaySource(next.prepaySource);
     setStagedPrepays(next.stagedPrepays);
+    setAnnualBonusSweeps(next.annualBonusSweeps);
     setRateChanges(next.rateChanges);
     writeLoanFormState({
       version: LOAN_FORM_STORAGE_VERSION,
@@ -318,6 +341,7 @@ export function useLoanModels() {
       scenarioView: next.scenarioView,
       prepaySource: next.prepaySource,
       stagedPrepays: next.stagedPrepays,
+      annualBonusSweeps: next.annualBonusSweeps,
       rateChanges: next.rateChanges,
     });
   }
@@ -332,6 +356,7 @@ export function useLoanModels() {
       scenarioView: "BASE",
       prepaySource: "cash",
       stagedPrepays: [],
+      annualBonusSweeps: [],
       rateChanges: [],
     });
     trackLoanLoadReference(locale);
@@ -356,6 +381,7 @@ export function useLoanModels() {
       scenarioView: "BASE",
       prepaySource: "cash",
       stagedPrepays: [],
+      annualBonusSweeps: [],
       rateChanges: [],
     });
   }, [locale]);
@@ -371,6 +397,7 @@ export function useLoanModels() {
       scenarioView,
       prepaySource,
       stagedPrepays,
+      annualBonusSweeps,
       rateChanges,
     });
     if (!result.success) {
@@ -419,6 +446,26 @@ export function useLoanModels() {
     );
   }
 
+  function addAnnualBonusSweep() {
+    setAnnualBonusSweeps((prev) => [...prev, newAnnualBonusSweepEntry()]);
+    trackLoanAnnualBonusSweepAdd();
+  }
+
+  function removeAnnualBonusSweep(id: string) {
+    setAnnualBonusSweeps((prev) => prev.filter((e) => e.id !== id));
+    trackLoanAnnualBonusSweepRemove();
+  }
+
+  function updateAnnualBonusSweep(
+    id: string,
+    field: "month_of_year" | "amount_inr",
+    value: string,
+  ) {
+    setAnnualBonusSweeps((prev) =>
+      prev.map((e) => (e.id === id ? { ...e, [field]: value } : e)),
+    );
+  }
+
   function addRateChange() {
     setRateChanges((prev) => [...prev, newRateChangeEntry()]);
   }
@@ -463,6 +510,7 @@ export function useLoanModels() {
         { month: 1, amount_inr: goalSeekResult.required_amount_inr },
       ]),
     );
+    setAnnualBonusSweeps([]);
     setScenarioView("STAGED_PREPAY");
   }
 
@@ -481,6 +529,7 @@ export function useLoanModels() {
           scenarioView: outcome.scenarioView,
           prepaySource: outcome.prepaySource,
           stagedPrepays: outcome.stagedPrepays,
+          annualBonusSweeps: outcome.annualBonusSweeps,
           rateChanges: [],
         });
         trackLoanImportScenarioJson(outcome.scenarioView, locale, true);
@@ -523,6 +572,8 @@ export function useLoanModels() {
   function exportScenarioJson() {
     if (!models || !activeBundle) return;
     const comp = comparisonRows.find((r) => r.id === scenarioView);
+    const oneOffStaged = parseStagedPrepays(stagedPrepays);
+    const bonusRules = parseAnnualBonusSweeps(annualBonusSweeps);
     const payload: ScenarioExportPayload = {
       exported_at: new Date().toISOString(),
       locale,
@@ -531,7 +582,7 @@ export function useLoanModels() {
       inputs: {
         ...models.v,
         prepay_source: prepaySource,
-        staged_prepayments: stagedEvents,
+        staged_prepayments: oneOffStaged,
         ...(locale === "US"
           ? { monthly_401k_with_match_inr: models.monthly401kWithMatch }
           : {}),
@@ -544,7 +595,9 @@ export function useLoanModels() {
         interest_delta_vs_base_inr: comp?.deltaInterestVsBase,
         min_cash_balance_inr: comp?.minCashBalance,
       },
-      staged_prepayments: stagedEvents.length > 0 ? stagedEvents : undefined,
+      staged_prepayments:
+        oneOffStaged.length > 0 ? oneOffStaged : undefined,
+      annual_bonus_sweeps: bonusRules.length > 0 ? bonusRules : undefined,
     };
     const slug = SCENARIO_LABELS[scenarioView].toLowerCase();
     downloadTextFile(
@@ -583,6 +636,10 @@ export function useLoanModels() {
     addStagedPrepay,
     removeStagedPrepay,
     updateStagedPrepay,
+    annualBonusSweeps,
+    addAnnualBonusSweep,
+    removeAnnualBonusSweep,
+    updateAnnualBonusSweep,
     rateChanges,
     addRateChange,
     removeRateChange,

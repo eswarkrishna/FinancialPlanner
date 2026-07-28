@@ -184,6 +184,14 @@ export function trackLoanStagedPrepayRemove(): void {
   trackEvent("loan_staged_prepay_remove", withPagePath());
 }
 
+export function trackLoanAnnualBonusSweepAdd(): void {
+  trackEvent("loan_annual_bonus_sweep_add", withPagePath());
+}
+
+export function trackLoanAnnualBonusSweepRemove(): void {
+  trackEvent("loan_annual_bonus_sweep_remove", withPagePath());
+}
+
 export function trackDebtAdd(debtCount: number): void {
   trackEvent("debt_add", withPagePath({ debt_count: debtCount }));
 }

@@ -23,6 +23,7 @@ Versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) at the 
 
 ### Added
 
+- **Annual bonus sweep (§4.4.5)** — yearly recurring lump prepay rules on the loan tab (bonus month 1–12, repeats every 12 months); merges with one-off staged prepays in the staged-prepay scenario; persisted in form state, scenario slots, and JSON export/import.
 - **Loan-tab trust trio (§4.3.2 / §4.4.1 / §4.9.2)** — India RBI foreclosure-fee educational note (+ conditional hint when floating + fee), principal-overtakes-interest crossover KPI on the active schedule, and one-click floating rate-reset presets (+50 bps m13, −25 bps yearly ×3, illustrative repo-cycle shape).
 - **Payoff goal-seek (§4.4.4)** — loan-tab inverse solver: enter a target payoff month and get the required monthly extra principal or month-1 lump (keep-EMI). Apply writes the amount into monthly cash-to-loan or a staged prepay.
 - **Current EMI basis for keep-EMI schedules (§4.4.3)** — optional “Use my current EMI” on the loan tab so keep-EMI / fixed-EMI scenarios hold your contractual payment after earlier prepays instead of always using `computeEmi(principal, rate, tenure)`. Warns when the entered EMI cannot cover interest. Default remains formula EMI (goldens unchanged).

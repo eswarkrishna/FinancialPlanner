@@ -34,6 +34,7 @@ import type { PrepaySource } from "../../../lib/loan/scenarioViews";
 import { SCENARIO_LABELS, type ScenarioView } from "../../../lib/loan/scenarioViews";
 import {
   buildTimedPrepayEvents,
+  expandAnnualBonusSweeps,
   newAnnualBonusSweepEntry,
   parseAnnualBonusSweeps,
   type AnnualBonusSweepEntry,
@@ -160,6 +161,14 @@ export function useLoanModels() {
   }, [stagedPrepays, annualBonusSweeps, parsed]);
   const parsedRateChanges = useMemo(() => parseRateChanges(rateChanges), [rateChanges]);
 
+  const bonusTimedEvents = useMemo(() => {
+    if (!parsed.success) return [];
+    return expandAnnualBonusSweeps(
+      parseAnnualBonusSweeps(annualBonusSweeps),
+      parsed.data.tenure_months,
+    );
+  }, [annualBonusSweeps, parsed]);
+
   const models = useMemo(() => {
     if (!parsed.success) return null;
     return buildLoanModels(
@@ -221,8 +230,10 @@ export function useLoanModels() {
       emiOverride: keepEmi !== formulaEmi ? keepEmi : undefined,
       existingMonthlyExtraInr:
         goalSeekMode === "one_time_lump" ? existingMonthlyExtra : undefined,
+      existingTimedPrepays:
+        bonusTimedEvents.length > 0 ? bonusTimedEvents : undefined,
     });
-  }, [models, goalSeekTargetMonth, goalSeekMode, locale]);
+  }, [models, goalSeekTargetMonth, goalSeekMode, locale, bonusTimedEvents]);
 
   const goalSeekSupported = isGoalSeekSupported(locale);
   const goalSeekCanApply = Boolean(
@@ -510,7 +521,6 @@ export function useLoanModels() {
         { month: 1, amount_inr: goalSeekResult.required_amount_inr },
       ]),
     );
-    setAnnualBonusSweeps([]);
     setScenarioView("STAGED_PREPAY");
   }
 

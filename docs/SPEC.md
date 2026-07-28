@@ -228,7 +228,9 @@ Borrowers often know **when** they want the loan closed and need the tool to ans
 
 **UI:** loan-tab **Payoff goal-seek** card — target month, mode radios, live result KPIs, and **Apply**:
 - `monthly_extra` → writes `monthly_cash_to_loan_inr` and selects scenario view `BASE_INFLOW` (`BASE_PLUS_MONTHLY_INFLOW`).
-- `one_time_lump` → replaces staged prepays with a single month-1 lump of `required_amount_inr` and selects `STAGED_PREPAY`.
+- `one_time_lump` → replaces staged prepays with a single month-1 lump of `required_amount_inr` and selects `STAGED_PREPAY`. **Does not** clear `annualBonusSweeps` (§4.4.5).
+
+**Bonus sweeps in solver:** forward simulation and bisection include expanded `annual_bonus_sweeps` events when configured, so results align with the `STAGED_PREPAY` schedule (bonus rules + solved lump + recurring extras). One-off staged rows are still replaced on lump Apply only.
 
 Uses the same keep-EMI / `emi_basis` override as other keep-EMI schedules. Fixed-rate only for v3.8 (floating goal-seek deferred). **Locale:** ships for **IN** and **US** (both Apply targets use the §4.3–§4.5 amortisation helpers). **UK deferred** — UK `BASE_INFLOW` / `STAGED_PREPAY` run on `simulateUkCashflowSchedule` (ERC / UK cashflow); inverse solve against that engine is out of scope while UK is in maintenance mode. Educational planning only (§14) — not a lender quote.
 

@@ -1,11 +1,13 @@
 import { roundInr } from "../money";
 import { BALANCE_EPSILON_INR } from "../shared/constants";
 import type { Locale } from "../locale/types";
+import { mergeTimedPrepayEvents } from "./annualBonusSweep";
 import {
   scheduleFixedEmiWithMonthlyExtra,
   scheduleTimedPrepaysKeepEmi,
   type ScheduleTotals,
   type ScheduleRow,
+  type TimedPrepaymentEvent,
 } from "./amortisation";
 
 export type GoalSeekMode = "monthly_extra" | "one_time_lump";
@@ -38,6 +40,11 @@ export interface GoalSeekInput {
    * (same as STAGED_PREPAY). Ignored for `monthly_extra`.
    */
   existingMonthlyExtraInr?: number;
+  /**
+   * Expanded annual bonus sweep events (§4.4.5) already configured on the loan tab.
+   * Included in forward simulation so goal-seek aligns with STAGED_PREPAY schedules.
+   */
+  existingTimedPrepays?: TimedPrepaymentEvent[];
 }
 
 export interface GoalSeekResult {
@@ -53,7 +60,19 @@ const MAX_BISECTION_ITERS = 64;
 type SimResult = { rows: ScheduleRow[]; totals: ScheduleTotals };
 
 function simulate(input: GoalSeekInput, amount: number): SimResult {
+  const configuredPrepays = input.existingTimedPrepays ?? [];
+
   if (input.mode === "monthly_extra") {
+    if (configuredPrepays.length > 0) {
+      return scheduleTimedPrepaysKeepEmi(
+        input.principalInr,
+        input.annualPercent,
+        input.tenureMonths,
+        configuredPrepays,
+        amount,
+        input.emiOverride,
+      );
+    }
     return scheduleFixedEmiWithMonthlyExtra(
       input.principalInr,
       input.annualPercent,
@@ -63,13 +82,18 @@ function simulate(input: GoalSeekInput, amount: number): SimResult {
       input.emiOverride,
     );
   }
-  const existing = Math.max(0, input.existingMonthlyExtraInr ?? 0);
+
+  const existingMonthly = Math.max(0, input.existingMonthlyExtraInr ?? 0);
+  const prepayEvents =
+    amount > 0
+      ? mergeTimedPrepayEvents(configuredPrepays, [{ month: 1, amount_inr: amount }])
+      : configuredPrepays;
   return scheduleTimedPrepaysKeepEmi(
     input.principalInr,
     input.annualPercent,
     input.tenureMonths,
-    [{ month: 1, amount_inr: amount }],
-    existing,
+    prepayEvents,
+    existingMonthly,
     input.emiOverride,
   );
 }

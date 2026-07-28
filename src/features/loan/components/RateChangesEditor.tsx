@@ -11,6 +11,8 @@ interface RateChangesEditorProps {
   onRemove: (id: string) => void;
   onChange: (id: string, field: "month" | "annual_rate", value: string) => void;
   onApplyPreset?: (presetId: RatePresetId) => void;
+  /** When true, mention RBI in educational preset copy (India only). */
+  showRbiPresetCopy?: boolean;
 }
 
 export function RateChangesEditor({
@@ -19,13 +21,15 @@ export function RateChangesEditor({
   onRemove,
   onChange,
   onApplyPreset,
+  showRbiPresetCopy = false,
 }: RateChangesEditorProps) {
   return (
     <div className="rate-changes">
       <h3>Rate reset schedule</h3>
       <p className="hint">
         Add future rate changes (month 2 onward). EMI recalculates at each reset with
-        the remaining tenure. Presets are illustrative only — not an RBI forecast.
+        the remaining tenure. Presets are illustrative only
+        {showRbiPresetCopy ? " — not an RBI forecast" : " — not a rate forecast"}.
       </p>
       {onApplyPreset ? (
         <div className="rate-preset-actions" role="group" aria-label="Rate reset presets">

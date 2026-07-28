@@ -275,6 +275,7 @@ export function LoanSection() {
             onRemove={removeRateChange}
             onChange={updateRateChange}
             onApplyPreset={applyRatePreset}
+            showRbiPresetCopy={locale === "IN"}
           />
         ) : null}
         </FormSection>

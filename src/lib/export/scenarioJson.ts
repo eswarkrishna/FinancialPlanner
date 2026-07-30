@@ -14,6 +14,7 @@ export interface ScenarioExportPayload {
     min_cash_balance_inr?: number;
   };
   staged_prepayments?: { month: number; amount_inr: number }[];
+  annual_bonus_sweeps?: { month_of_year: number; amount_inr: number }[];
 }
 
 export function scenarioToJson(payload: ScenarioExportPayload): string {

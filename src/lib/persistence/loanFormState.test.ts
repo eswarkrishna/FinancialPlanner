@@ -21,6 +21,7 @@ describe("loanFormState (SPEC §4.9 v1.7)", () => {
       scenarioView: "PREPAY_EMI",
       prepaySource: "pf",
       stagedPrepays: [],
+      annualBonusSweeps: [],
       rateChanges: [],
     });
     const stored = readLoanFormState("IN");
@@ -37,6 +38,7 @@ describe("loanFormState (SPEC §4.9 v1.7)", () => {
       scenarioView: "BASE",
       prepaySource: "cash",
       stagedPrepays: [],
+      annualBonusSweeps: [],
       rateChanges: [],
     });
     writeLoanFormState({
@@ -46,6 +48,7 @@ describe("loanFormState (SPEC §4.9 v1.7)", () => {
       scenarioView: "BASE",
       prepaySource: "cash",
       stagedPrepays: [],
+      annualBonusSweeps: [],
       rateChanges: [],
     });
 
@@ -71,7 +74,26 @@ describe("loanFormState (SPEC §4.9 v1.7)", () => {
     expect(localStorage.getItem(loanFormStorageKey("IN"))).not.toBeNull();
   });
 
-  it("normalizes corrupt stagedPrepays without discarding loan inputs", () => {
+  it("round-trips annualBonusSweeps (§4.4.5)", () => {
+    writeLoanFormState({
+      version: LOAN_FORM_STORAGE_VERSION,
+      locale: "IN",
+      inputs: { ...EMPTY_LOAN_FORM, principal_inr: "5000000" },
+      scenarioView: "STAGED_PREPAY",
+      prepaySource: "cash",
+      stagedPrepays: [],
+      annualBonusSweeps: [
+        { id: "b1", month_of_year: "12", amount_inr: "200000" },
+      ],
+      rateChanges: [],
+    });
+    const stored = readLoanFormState("IN");
+    expect(stored?.annualBonusSweeps).toEqual([
+      { id: "b1", month_of_year: "12", amount_inr: "200000" },
+    ]);
+  });
+
+  it("normalizes missing annualBonusSweeps to empty array", () => {
     localStorage.setItem(
       loanFormStorageKey("IN"),
       JSON.stringify({
@@ -86,6 +108,7 @@ describe("loanFormState (SPEC §4.9 v1.7)", () => {
     const stored = readLoanFormState("IN");
     expect(stored?.inputs.principal_inr).toBe("5000000");
     expect(stored?.stagedPrepays).toEqual([]);
+    expect(stored?.annualBonusSweeps).toEqual([]);
   });
 
   it("rejects persisted state with invalid core fields", () => {

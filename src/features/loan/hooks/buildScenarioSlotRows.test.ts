@@ -18,6 +18,7 @@ function referenceSlot(overrides?: Partial<LoanScenarioSlot["state"]>): LoanScen
       scenarioView: "BASE",
       prepaySource: "cash",
       stagedPrepays: [],
+      annualBonusSweeps: [],
       rateChanges: [],
       ...overrides,
     },

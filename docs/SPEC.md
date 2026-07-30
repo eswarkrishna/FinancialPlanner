@@ -8,13 +8,13 @@
 
 # Loan Payoff Simulator — Product & Engineering Specification
 
-**Version:** 3.9  
+**Version:** 3.10  
 **Audience:** Engineers / Cursor agents implementing the application  
 **Locale:** India (INR, lakhs in UI optional)  
 **US locale spec:** [`SPEC-US.md`](SPEC-US.md) — parallel requirements for US employees (401(k), mortgage, USD)  
 **UK locale spec:** [`SPEC-UK.md`](SPEC-UK.md) — parallel requirements for UK employees (redundancy/JSA/SMI job-loss bridge, ISA-first equity sleeve, GBP; no early pension access)  
 **Status:** Draft for implementation  
-**Gap-fill backlog:** [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-competitors.md) — competitor parity items; this version ships **prepayment fee modeling** + **Reduce EMI vs Reduce Tenure** comparison (§4.4.1 / §4.9), **deterministic floating-rate resets** on the loan tab (§4.3.1), India instrument calculators (**PPF** §4.17, **SIP** §4.18, **SSY** §4.19, **Gratuity** §4.20, **Lumpsum** §4.21), **PDF amortisation export** on the loan tab, **budget chart view toggle + savings-rate bands** (§4.16.5), **loan scenario save/compare slots** (§4.9.1), **current-EMI basis for keep-EMI schedules** (§4.4.3), **payoff goal-seek** (§4.4.4), and **loan-tab trust trio** (§4.3.2 / §4.4.1 / §4.9.2 — RBI fee hint, principal/interest crossover KPI, repo-cycle rate presets). Bank parity cases: [`VALIDATION.md`](VALIDATION.md).  
+**Gap-fill backlog:** [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-competitors.md) — competitor parity items; this version ships **prepayment fee modeling** + **Reduce EMI vs Reduce Tenure** comparison (§4.4.1 / §4.9), **deterministic floating-rate resets** on the loan tab (§4.3.1), India instrument calculators (**PPF** §4.17, **SIP** §4.18, **SSY** §4.19, **Gratuity** §4.20, **Lumpsum** §4.21), **PDF amortisation export** on the loan tab, **budget chart view toggle + savings-rate bands** (§4.16.5), **loan scenario save/compare slots** (§4.9.1), **current-EMI basis for keep-EMI schedules** (§4.4.3), **payoff goal-seek** (§4.4.4), **loan-tab trust trio** (§4.3.2 / §4.4.1 / §4.9.2 — RBI fee hint, principal/interest crossover KPI, repo-cycle rate presets), and **annual bonus sweep** (§4.4.5 — yearly recurring lump prepay rules). Bank parity cases: [`VALIDATION.md`](VALIDATION.md).  
 **SEO gap-fill:** [`research/2026-07-seo-routes-noscript.md`](research/2026-07-seo-routes-noscript.md) — path routes, per-route HTML shells, noscript, on-page content (§8 extended; §10.52–58).
 
 ---
@@ -228,9 +228,37 @@ Borrowers often know **when** they want the loan closed and need the tool to ans
 
 **UI:** loan-tab **Payoff goal-seek** card — target month, mode radios, live result KPIs, and **Apply**:
 - `monthly_extra` → writes `monthly_cash_to_loan_inr` and selects scenario view `BASE_INFLOW` (`BASE_PLUS_MONTHLY_INFLOW`).
-- `one_time_lump` → replaces staged prepays with a single month-1 lump of `required_amount_inr` and selects `STAGED_PREPAY`.
+- `one_time_lump` → replaces staged prepays with a single month-1 lump of `required_amount_inr` and selects `STAGED_PREPAY`. **Does not** clear `annualBonusSweeps` (§4.4.5).
+
+**Bonus sweeps in solver:** forward simulation and bisection include expanded `annual_bonus_sweeps` events when configured, so results align with the `STAGED_PREPAY` schedule (bonus rules + solved lump + recurring extras). One-off staged rows are still replaced on lump Apply only.
 
 Uses the same keep-EMI / `emi_basis` override as other keep-EMI schedules. Fixed-rate only for v3.8 (floating goal-seek deferred). **Locale:** ships for **IN** and **US** (both Apply targets use the §4.3–§4.5 amortisation helpers). **UK deferred** — UK `BASE_INFLOW` / `STAGED_PREPAY` run on `simulateUkCashflowSchedule` (ERC / UK cashflow); inverse solve against that engine is out of scope while UK is in maintenance mode. Educational planning only (§14) — not a lender quote.
+
+#### 4.4.5 Annual bonus sweep (yearly recurring prepay)
+
+Salaried borrowers often route an annual bonus (Diwali, RSU vest) as a **yearly lump prepay** alongside monthly extras. Extends the **`STAGED_PREPAY`** scenario path with **repeat rules** alongside one-off staged rows (idea backlog A-3).
+
+**Rule shape** (each row in the loan-tab editor):
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `month_of_year` | integer **1–12** | Loan month index within each 12-month cycle from start (month **12** = end of year 1) |
+| `amount_inr` | number &gt; 0 | Lump prepay amount at each occurrence |
+
+**Expansion** `expandAnnualBonusSweeps(rules, tenure_months)`:
+
+- For each rule, generate events at months `month_of_year`, `month_of_year + 12`, `month_of_year + 24`, … while `month ≤ tenure_months` (scheduled loan length from form inputs).
+- **Merge** expanded bonus events with parsed one-off staged prepays by **summing** `amount_inr` on the same month index.
+
+**Engine:** merged timed events feed `scheduleTimedPrepaysKeepEmi` (and UK cashflow `extra_prepayments`) with the same keep-EMI policy, `emi_basis` override, and `monthly_cash_to_loan_inr + monthly_salary_inr` recurring extras as existing staged prepays.
+
+**UI:** loan-tab **Annual bonus sweep** card — columns **Bonus month (1–12)** and amount; add/remove rows. Hint: repeats every 12 months (e.g. month 12 = annual bonus at end of year 1). Placed adjacent to the custom staged prepay editor.
+
+**Persistence:** stored in form state and §4.9.1 scenario slots as `annualBonusSweeps: [{ id, month_of_year, amount_inr }]` (string form fields like staged rows). Missing field on read → empty array.
+
+**Export (§4.9):** JSON includes `annual_bonus_sweeps: [{ month_of_year, amount_inr }]` when any rules exist; `staged_prepayments` remains one-off staged events only (not expanded bonus occurrences).
+
+**Import:** restores `annual_bonus_sweeps` when present and valid; invalid shapes reject the file.
 
 ### 4.5 Extra monthly principal
 
@@ -1710,6 +1738,13 @@ Run with `npm run test:e2e` (builds the app, serves `dist/` via `vite preview`, 
 109. **Crossover KPI:** reference loan (§15) baseline schedule → `findPrincipalInterestCrossover` returns a month **M** with `1 < M ≤ 168` where row `M` has `principal_inr > interest_inr` and no earlier row does; KPI strip shows that month.  
 110. **Rate presets:** with `rate_type = floating` and `annual_interest_rate = 7.9`, applying preset `plus_50bps_m13` yields a single change `{ month: 13, annual_rate: 8.4 }`; `minus_25bps_yearly_x3` yields three rows at months 13/25/37 with rates 7.65 / 7.40 / 7.15.  
 111. **Preset replace:** applying a second preset replaces (does not append to) the previous `rate_changes` list.
+
+### Annual bonus sweep (§4.4.5)
+
+112. **Expansion:** rule `{ month_of_year: 12, amount_inr: 100_000 }` with `tenure_months = 168` → expanded events at months **12, 24, 36, …, 168** (14 occurrences).  
+113. **Merge:** one-off staged month **12** ₹50,000 plus bonus sweep month **12** ₹100,000 → merged timed event month **12** ₹150,000 before schedule simulation.  
+114. **Schedule:** reference loan (§15), bonus sweep only `{ month_of_year: 12, amount_inr: 200_000 }`, no one-off staged rows → `scheduleTimedPrepaysKeepEmi` payoff month **strictly less** than baseline-only (168).  
+115. **Round-trip:** `annualBonusSweeps` survives loan form `localStorage` and scenario-slot save/load without dropping rules.
 
 ### Phase 5 platform (§8, §4.9)
 

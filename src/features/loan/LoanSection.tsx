@@ -15,6 +15,7 @@ import { ScheduleChart } from "./components/ScheduleChart";
 import { ScenarioTable } from "./components/ScenarioTable";
 import { scenarioSlotLabel } from "./hooks/buildScenarioSlotRows";
 import { StagedPrepayEditor } from "./components/StagedPrepayEditor";
+import { AnnualBonusSweepEditor } from "./components/AnnualBonusSweepEditor";
 import { RateChangesEditor } from "./components/RateChangesEditor";
 import { buildScenarioViewOptions } from "./hooks/buildScenarioViewOptions";
 import {
@@ -73,6 +74,10 @@ export function LoanSection() {
     addStagedPrepay,
     removeStagedPrepay,
     updateStagedPrepay,
+    annualBonusSweeps,
+    addAnnualBonusSweep,
+    removeAnnualBonusSweep,
+    updateAnnualBonusSweep,
     rateChanges,
     addRateChange,
     removeRateChange,
@@ -755,6 +760,16 @@ export function LoanSection() {
               onAdd={addStagedPrepay}
               onRemove={removeStagedPrepay}
               onChange={updateStagedPrepay}
+            />
+          </section>
+
+          <section className="card">
+            <AnnualBonusSweepEditor
+              entries={annualBonusSweeps}
+              currencyLabel={currencyLabel}
+              onAdd={addAnnualBonusSweep}
+              onRemove={removeAnnualBonusSweep}
+              onChange={updateAnnualBonusSweep}
             />
           </section>
 

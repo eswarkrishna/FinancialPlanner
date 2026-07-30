@@ -136,4 +136,43 @@ describe("solvePayoffGoalSeek (§4.4.4 / §10.104–107)", () => {
       withBaseline.required_amount_inr,
     );
   });
+
+  it("includes configured annual bonus sweeps in lump solve (§4.4.5)", () => {
+    const bonusEvents = [
+      { month: 12, amount_inr: 200_000 },
+      { month: 24, amount_inr: 200_000 },
+    ];
+    const withoutBonus = solvePayoffGoalSeek({
+      ...REF,
+      targetPayoffMonth: 120,
+      mode: "one_time_lump",
+      existingMonthlyExtraInr: 0,
+    });
+    const withBonus = solvePayoffGoalSeek({
+      ...REF,
+      targetPayoffMonth: 120,
+      mode: "one_time_lump",
+      existingMonthlyExtraInr: 0,
+      existingTimedPrepays: bonusEvents,
+    });
+    expect(withBonus.required_amount_inr).toBeLessThan(
+      withoutBonus.required_amount_inr,
+    );
+  });
+
+  it("treats bonus-only path as TARGET_ALREADY_MET when bonus closes by target", () => {
+    const manyBonusEvents = Array.from({ length: 14 }, (_, i) => ({
+      month: 12 * (i + 1),
+      amount_inr: 500_000,
+    }));
+    const result = solvePayoffGoalSeek({
+      ...REF,
+      targetPayoffMonth: 120,
+      mode: "one_time_lump",
+      existingMonthlyExtraInr: 0,
+      existingTimedPrepays: manyBonusEvents,
+    });
+    expect(result.warning).toBe("TARGET_ALREADY_MET");
+    expect(result.required_amount_inr).toBe(0);
+  });
 });

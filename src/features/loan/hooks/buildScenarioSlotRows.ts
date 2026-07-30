@@ -1,7 +1,7 @@
 import type { Locale } from "../../../lib/locale/types";
 import type { ScenarioView } from "../../../lib/loan/scenarioViews";
+import { buildTimedPrepayEvents } from "../../../lib/loan/annualBonusSweep";
 import { parseRateChanges } from "../../../lib/loan/rateChanges";
-import { parseStagedPrepays } from "../../../lib/loan/stagedPrepays";
 import type { LoanScenarioSlot } from "../../../lib/persistence/loanScenarioSlots";
 import { buildLoanModels } from "./buildLoanModels";
 import { scenarioViewIsAvailable } from "./loanModelHelpers";
@@ -77,7 +77,11 @@ export function buildScenarioSlotRow(
     parsed.data,
     slot.state.prepaySource,
     effectiveLiquidForLocale(parsed.data, locale),
-    parseStagedPrepays(slot.state.stagedPrepays),
+    buildTimedPrepayEvents(
+      slot.state.stagedPrepays,
+      slot.state.annualBonusSweeps ?? [],
+      parsed.data.tenure_months,
+    ),
     locale,
     parseRateChanges(slot.state.rateChanges),
   );

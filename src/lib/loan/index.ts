@@ -10,6 +10,7 @@ export * from "./erc";
 export * from "./giaLiquidation";
 export * from "./loanFormFields";
 export * from "./prepaymentFee";
+export * from "./balanceTransfer";
 export * from "./goalSeek";
 export * from "./crossover";
 export * from "./scenarioViews";

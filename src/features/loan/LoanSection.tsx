@@ -8,6 +8,7 @@ import { useLocale } from "../locale/LocaleContext";
 import { TableWrap } from "../../components/TableWrap";
 import { LoanKpiStrip } from "./components/LoanKpiStrip";
 import { GoalSeekPanel } from "./components/GoalSeekPanel";
+import { BalanceTransferPanel } from "./components/BalanceTransferPanel";
 import { PrepayStrategyCompare } from "./components/PrepayStrategyCompare";
 import { ScenarioCardPicker } from "./components/ScenarioCardPicker";
 import { ScenarioSlots } from "./components/ScenarioSlots";
@@ -888,6 +889,16 @@ export function LoanSection() {
           onTargetMonthChange={setGoalSeekTargetMonth}
           onModeChange={setGoalSeekMode}
           onApply={applyGoalSeek}
+        />
+      )}
+
+      {models && (
+        <BalanceTransferPanel
+          locale={locale}
+          currencyLabel={currencyLabel}
+          principalInr={models.v.principal_inr}
+          currentAnnualRatePct={models.v.annual_interest_rate}
+          tenureMonths={models.v.tenure_months}
         />
       )}
 

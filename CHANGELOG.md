@@ -17,6 +17,10 @@ Versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) at the 
 
 ## [Unreleased]
 
+### Changed
+
+- **Canonical / `og:url` self-reference custom domain (§8)** — `VITE_SITE_URL` / `DEFAULT_SITE_URL` now point at `https://financialplanner.eswarakrishna.com`; every page's `<link rel="canonical">`, `og:url`, sitemap `<loc>`, robots `Sitemap:`, and JSON-LD URLs reference the custom domain instead of `eswarkrishna.github.io`. DNS + HTTPS verified live before the switch (per the 2026-08 ops-gate learning).
+
 ### Fixed
 
 - **Production site URL** — restore `VITE_SITE_URL` / `DEFAULT_SITE_URL` to `https://eswarkrishna.github.io/FinancialPlanner` after `#88` pointed canonicals and the README live demo at `eswarakrishna.com` before DNS existed (NXDOMAIN). Re-point to the custom domain only after Pages custom-domain + DNS are verified live.

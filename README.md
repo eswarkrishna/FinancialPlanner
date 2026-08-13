@@ -72,7 +72,7 @@ Every page footer includes **Report on GitHub**, which opens a new issue on the 
 
 ### SEO
 
-Build-time and runtime SEO use `VITE_SITE_URL` (default in `.env.production`: GitHub Pages demo URL). Conventions follow SPEC §8.
+Build-time and runtime SEO use `VITE_SITE_URL` (default in `.env.production`: `https://financialplanner.eswarakrishna.com`). Conventions follow SPEC §8.
 
 - **Titles/descriptions:** keyword-first per-tab titles (`{Keyword} | FinancialPlanner`) and unique 120–160-char descriptions
 - **Meta tags:** description, robots (`max-image-preview:large`), theme-color, canonical, Open Graph (`og:site_name`, per-locale `og:locale`, `og:image:alt`), Twitter cards

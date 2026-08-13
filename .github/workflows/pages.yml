@@ -1,5 +1,6 @@
 # Public demo: https://eswarkrishna.github.io/FinancialPlanner/
-# Do not point VITE_SITE_URL at a custom domain until DNS resolves (A/CNAME + Pages custom domain).
+# Canonical/og:url self-reference https://financialplanner.eswarakrishna.com (VITE_SITE_URL);
+# DNS + HTTPS verified live before the switch (docs/LEARNINGS.md 2026-08 ops gate).
 name: GitHub Pages
 
 on:

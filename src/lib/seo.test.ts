@@ -36,6 +36,11 @@ describe("seo", () => {
     expect(resolveSiteUrl("https://example.com/app/")).toBe("https://example.com/app");
   });
 
+  it("defaults to the custom-domain site URL (§8)", () => {
+    expect(resolveSiteUrl()).toBe("https://financialplanner.eswarakrishna.com");
+    expect(resolveSiteUrl("  ")).toBe("https://financialplanner.eswarakrishna.com");
+  });
+
   it("parses tab query param (legacy)", () => {
     expect(getTabFromSearch("?tab=debt")).toBe("debt");
     expect(getTabFromSearch("?tab=unknown")).toBe("loan");

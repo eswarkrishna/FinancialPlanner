@@ -123,7 +123,7 @@ export const LEGACY_TAB_PATH_SLUG: Partial<Record<TabId, string>> = {
   strategic: "strategic",
 };
 
-export const DEFAULT_SITE_URL = "https://eswarkrishna.github.io/FinancialPlanner";
+export const DEFAULT_SITE_URL = "https://financialplanner.eswarakrishna.com";
 
 export const SITE_NAME = "FinancialPlanner";
 

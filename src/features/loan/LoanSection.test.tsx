@@ -360,6 +360,47 @@ describe("LoanSection", () => {
     expect(screen.queryByLabelText("Target payoff month")).not.toBeInTheDocument();
   });
 
+  it("compares balance transfer with breakeven and warnings (§4.22 / §10.119)", async () => {
+    const { LOCALE_STORAGE_KEY } = await import("../../lib/locale/types");
+    localStorage.setItem(LOCALE_STORAGE_KEY, "IN");
+    const user = userEvent.setup();
+    renderWithLocale(<LoanSection />);
+    await user.click(screen.getByRole("button", { name: /Load reference scenario/i }));
+
+    expect(
+      screen.getByRole("heading", { name: "Balance transfer comparator" }),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("New lender rate (%)"), "7");
+    const otherCosts = screen.getByLabelText(/Other transfer costs/);
+    await user.clear(otherCosts);
+    await user.type(otherCosts, "5000");
+
+    // §10.116 reference switch: breakeven month 12, positive net savings.
+    expect(screen.getByText("Month 12")).toBeInTheDocument();
+    expect(screen.getByText("₹46,770.03")).toBeInTheDocument();
+    expect(screen.getByText("₹3,92,086.56")).toBeInTheDocument();
+    expect(
+      screen.getByText(/recovers its one-time costs by month 12/i),
+    ).toBeInTheDocument();
+
+    // Advisory only: the scenario comparison stays on the baseline payoff.
+    const comparisonTable = screen
+      .getByRole("heading", { name: "Loan scenario comparison" })
+      .closest("section")!
+      .querySelector("tbody")!;
+    expect(comparisonTable.querySelector("tr")).toHaveTextContent("168");
+
+    // Raising the rate above current flips to the not-lower warning.
+    const rateInput = screen.getByLabelText("New lender rate (%)");
+    await user.clear(rateInput);
+    await user.type(rateInput, "8");
+    expect(
+      screen.getByText(/not lower than your current rate/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Month 12")).not.toBeInTheDocument();
+  });
+
   it("shows RBI fee note, crossover KPI, and floating rate presets (§10.108–111)", async () => {
     const { LOCALE_STORAGE_KEY } = await import("../../lib/locale/types");
     localStorage.setItem(LOCALE_STORAGE_KEY, "IN");

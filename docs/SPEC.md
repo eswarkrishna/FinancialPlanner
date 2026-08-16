@@ -8,13 +8,13 @@
 
 # Loan Payoff Simulator — Product & Engineering Specification
 
-**Version:** 3.10  
+**Version:** 3.11  
 **Audience:** Engineers / Cursor agents implementing the application  
 **Locale:** India (INR, lakhs in UI optional)  
 **US locale spec:** [`SPEC-US.md`](SPEC-US.md) — parallel requirements for US employees (401(k), mortgage, USD)  
 **UK locale spec:** [`SPEC-UK.md`](SPEC-UK.md) — parallel requirements for UK employees (redundancy/JSA/SMI job-loss bridge, ISA-first equity sleeve, GBP; no early pension access)  
 **Status:** Draft for implementation  
-**Gap-fill backlog:** [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-competitors.md) — competitor parity items; this version ships **prepayment fee modeling** + **Reduce EMI vs Reduce Tenure** comparison (§4.4.1 / §4.9), **deterministic floating-rate resets** on the loan tab (§4.3.1), India instrument calculators (**PPF** §4.17, **SIP** §4.18, **SSY** §4.19, **Gratuity** §4.20, **Lumpsum** §4.21), **PDF amortisation export** on the loan tab, **budget chart view toggle + savings-rate bands** (§4.16.5), **loan scenario save/compare slots** (§4.9.1), **current-EMI basis for keep-EMI schedules** (§4.4.3), **payoff goal-seek** (§4.4.4), **loan-tab trust trio** (§4.3.2 / §4.4.1 / §4.9.2 — RBI fee hint, principal/interest crossover KPI, repo-cycle rate presets), and **annual bonus sweep** (§4.4.5 — yearly recurring lump prepay rules). Bank parity cases: [`VALIDATION.md`](VALIDATION.md).  
+**Gap-fill backlog:** [`research/2026-07-gap-fill-competitors.md`](research/2026-07-gap-fill-competitors.md) — competitor parity items; this version ships **prepayment fee modeling** + **Reduce EMI vs Reduce Tenure** comparison (§4.4.1 / §4.9), **deterministic floating-rate resets** on the loan tab (§4.3.1), India instrument calculators (**PPF** §4.17, **SIP** §4.18, **SSY** §4.19, **Gratuity** §4.20, **Lumpsum** §4.21), **PDF amortisation export** on the loan tab, **budget chart view toggle + savings-rate bands** (§4.16.5), **loan scenario save/compare slots** (§4.9.1), **current-EMI basis for keep-EMI schedules** (§4.4.3), **payoff goal-seek** (§4.4.4), **loan-tab trust trio** (§4.3.2 / §4.4.1 / §4.9.2 — RBI fee hint, principal/interest crossover KPI, repo-cycle rate presets), **annual bonus sweep** (§4.4.5 — yearly recurring lump prepay rules), and **balance transfer / refinance comparator** (§4.22 — switch-vs-stay breakeven). Bank parity cases: [`VALIDATION.md`](VALIDATION.md).  
 **SEO gap-fill:** [`research/2026-07-seo-routes-noscript.md`](research/2026-07-seo-routes-noscript.md) — path routes, per-route HTML shells, noscript, on-page content (§8 extended; §10.52–58).
 
 ---
@@ -1113,6 +1113,51 @@ Totals:
 
 ---
 
+### 4.22 Balance transfer / refinance comparator
+
+**Locale:** all locales (pure `computeEmi` math; currency label follows the active locale). Lives on the **loan tab** as an advisory panel — it does **not** change scenarios, schedules, or persisted form state (idea backlog A-2). Implementation: `src/lib/loan/balanceTransfer.ts`, loan-tab `BalanceTransferPanel`.
+
+Answers "should I switch my lender": compare staying on the current loan vs transferring the **outstanding balance** to a new lender at a different rate with one-time transfer costs, and surface the **breakeven month** where cumulative EMI savings recover those costs.
+
+#### 4.22.1 Inputs
+
+The **current-loan** side reuses the loan form: `principal_inr` (treated as today's outstanding balance), `annual_interest_rate`, `tenure_months` (remaining months). The **new-lender** side is panel-local (not persisted with form state or §4.9.1 scenario slots — same treatment as §4.4.4 goal-seek inputs):
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `new_annual_rate_pct` | number &gt; 0 | New lender's annual rate |
+| `processing_fee_type` | enum | `percent` (default; % of outstanding balance) or `flat` |
+| `processing_fee_value` | number ≥ 0 | % of `principal_inr` when `percent`; currency amount when `flat` |
+| `other_costs_inr` | number ≥ 0 | One-time extras: stamp duty / MOD / legal / admin — include any current-lender foreclosure or ERC charge here |
+
+#### 4.22.2 Computations
+
+Apples-to-apples: **tenure is held equal** (`tenure_months` on both sides) and both sides use the **formula EMI** — the §4.4.3 `emi_basis = current` override does **not** apply to this panel:
+
+- `current_emi_inr = computeEmi(principal_inr, annual_interest_rate, tenure_months)`
+- `new_emi_inr = computeEmi(principal_inr, new_annual_rate_pct, tenure_months)`
+- `monthly_saving_inr = roundInr(current_emi_inr − new_emi_inr)`
+- `transfer_costs_inr = roundInr(processing_fee + other_costs_inr)` where `processing_fee` = `processing_fee_value` (`flat`) or `processing_fee_value / 100 × principal_inr` (`percent`)
+- `current_total_interest_inr = roundInr(current_emi_inr × tenure_months − principal_inr)`; same formula for `new_total_interest_inr` with `new_emi_inr`
+- `gross_interest_saved_inr = roundInr(current_total_interest_inr − new_total_interest_inr)`
+- `net_savings_inr = roundInr(gross_interest_saved_inr − transfer_costs_inr)`
+- `breakeven_month` = smallest integer `m ≥ 1` with `m × monthly_saving_inr ≥ transfer_costs_inr`, i.e. `max(1, ceil(transfer_costs_inr / monthly_saving_inr))`; **null** when `monthly_saving_inr ≤ 0` or when that `m > tenure_months`
+
+Because principal and tenure match on both sides, `gross_interest_saved_inr = tenure_months × monthly_saving_inr` (within paise rounding) — the breakeven and net-savings stories are consistent by construction.
+
+#### 4.22.3 Warnings
+
+| Code | Condition |
+|------|-----------|
+| `NEW_RATE_NOT_LOWER` | `new_annual_rate_pct ≥ annual_interest_rate` (no monthly saving; breakeven never) |
+| `BREAKEVEN_BEYOND_TENURE` | `monthly_saving_inr > 0` but `ceil(transfer_costs_inr / monthly_saving_inr) > tenure_months` (costs never recouped in the remaining tenure) |
+
+#### 4.22.4 Outputs (panel KPIs)
+
+Current EMI, new EMI, **monthly saving**, transfer costs, **breakeven month** ("costs recovered by month M"), gross interest saved, **net savings** over the remaining tenure. Warnings render inline with plain-language copy. Empty or unparsable new-lender inputs show a hint instead of results (no warning spam). Educational only (§14) — actual transfer terms, top-up loans, and charges vary by lender.
+
+---
+
 ## 5. Non-Functional Requirements
 
 - **Deterministic:** same inputs → same outputs (document rounding).  
@@ -1745,6 +1790,13 @@ Run with `npm run test:e2e` (builds the app, serves `dist/` via `vite preview`, 
 113. **Merge:** one-off staged month **12** ₹50,000 plus bonus sweep month **12** ₹100,000 → merged timed event month **12** ₹150,000 before schedule simulation.  
 114. **Schedule:** reference loan (§15), bonus sweep only `{ month_of_year: 12, amount_inr: 200_000 }`, no one-off staged rows → `scheduleTimedPrepaysKeepEmi` payoff month **strictly less** than baseline-only (168).  
 115. **Round-trip:** `annualBonusSweeps` survives loan form `localStorage` and scenario-slot save/load without dropping rules.
+
+### Balance transfer comparator (§4.22)
+
+116. **Reference switch:** reference loan (§15) vs new rate **7.0%**, processing fee `percent` **0.5**, other costs **₹5,000** → current EMI **₹49,282.45**, new EMI **₹46,770.03**, monthly saving **₹2,512.42**, transfer costs **₹30,000**, breakeven month **12**, gross interest saved **₹4,22,086.56**, net savings **₹3,92,086.56**.  
+117. **Not lower:** same loan with new rate **7.9** (equal) or higher → warning `NEW_RATE_NOT_LOWER`, `breakeven_month = null`, `monthly_saving_inr ≤ 0`, `net_savings_inr ≤ −transfer_costs_inr + 0.01`.  
+118. **Beyond tenure:** new rate **7.89** with flat fee **₹1,00,000** → `monthly_saving_inr` &gt; 0 (₹28.30) but breakeven 3,534 &gt; 168 → warning `BREAKEVEN_BEYOND_TENURE`, `breakeven_month = null`, `net_savings_inr` &lt; 0. Zero transfer costs with a lower rate → breakeven month **1** and no warning.  
+119. **UI:** the loan tab renders a **Balance transfer comparator** card; with the reference loan loaded, entering new rate 7 and other costs 5,000 (default 0.5% processing fee) shows breakeven month 12 and positive net savings; raising the new rate to 8 replaces the KPIs' positive story with the not-lower warning. Panel inputs do not alter the amortisation schedule or comparison rows.
 
 ### Phase 5 platform (§8, §4.9)
 
